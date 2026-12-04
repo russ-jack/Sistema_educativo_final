@@ -1,0 +1,39 @@
+# Dependencias
+node_modules/
+
+# Compilados
+dist/
+target/
+.angular/
+out-tsc/
+*.class
+*.jar
+
+# Artefactos de pruebas
+test-results/
+playwright-report/
+reporte-html/
+coverage/
+*.trace.zip
+*.webm
+
+# Variables de entorno y secretos
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+
+# Editores y sistema operativo
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs temporales
+*.log
+logs/

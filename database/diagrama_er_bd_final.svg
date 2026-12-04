@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120">
+  <defs>
+    <style>
+      .bg{fill:#f4f7f5}.title{font:700 32px 'Segoe UI';fill:#143b34}.subtitle{font:16px 'Segoe UI';fill:#61756f}
+      .card{fill:#fff;stroke:#cfe0d8;stroke-width:1.5}.head{fill:#0f766e}.head2{fill:#144d46}
+      .name{font:700 18px 'Segoe UI';fill:#fff}.field{font:14px 'Consolas';fill:#23433c}.pk{font:700 14px 'Consolas';fill:#0f766e}
+      .fk{font:14px 'Consolas';fill:#805c13}.rel{stroke:#7da99b;stroke-width:2;fill:none;stroke-dasharray:7 5}
+      .label{font:13px 'Segoe UI';fill:#42675c}.legend{font:15px 'Segoe UI';fill:#42675c}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7da99b"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="1600" height="1120"/>
+  <text x="60" y="58" class="title">Sistema de Gestión Académica — Modelo ER</text>
+  <text x="60" y="88" class="subtitle">bd_final · 9 tablas académicas originales + horario_curso + solicitud</text>
+
+  <g transform="translate(60,130)"><rect class="card" width="280" height="185" rx="12"/><rect class="head" width="280" height="38" rx="12"/><text x="14" y="26" class="name">rol</text><text x="14" y="62" class="pk">PK id_rol INT</text><text x="14" y="87" class="field">nombre_rol VARCHAR(50)</text><text x="14" y="112" class="field">descripcion TEXT</text><text x="14" y="151" class="label">ADMIN · DOCENTE · ALUMNO</text></g>
+  <g transform="translate(480,130)"><rect class="card" width="300" height="250" rx="12"/><rect class="head" width="300" height="38" rx="12"/><text x="14" y="26" class="name">usuario</text><text x="14" y="62" class="pk">PK id_usuario INT</text><text x="14" y="87" class="field">dni VARCHAR(8)</text><text x="14" y="112" class="field">nombre / apellido</text><text x="14" y="137" class="field">email VARCHAR(150)</text><text x="14" y="162" class="field">password_hash VARCHAR(255)</text><text x="14" y="187" class="field">estado / fecha_creacion</text><text x="14" y="214" class="fk">FK id_rol INT</text></g>
+  <g transform="translate(930,130)"><rect class="card" width="280" height="190" rx="12"/><rect class="head" width="280" height="38" rx="12"/><text x="14" y="26" class="name">docente</text><text x="14" y="62" class="pk">PK id_docente INT</text><text x="14" y="87" class="fk">FK id_usuario INT</text><text x="14" y="112" class="field">especialidad</text><text x="14" y="137" class="field">grado_academico</text><text x="14" y="162" class="field">telefono</text></g>
+  <g transform="translate(1260,130)"><rect class="card" width="280" height="190" rx="12"/><rect class="head" width="280" height="38" rx="12"/><text x="14" y="26" class="name">alumno</text><text x="14" y="62" class="pk">PK id_alumno INT</text><text x="14" y="87" class="fk">FK id_usuario INT</text><text x="14" y="112" class="field">dni_apoderado</text><text x="14" y="137" class="field">telefono</text><text x="14" y="162" class="field">fecha_nacimiento</text></g>
+
+  <g transform="translate(60,480)"><rect class="card" width="280" height="190" rx="12"/><rect class="head2" width="280" height="38" rx="12"/><text x="14" y="26" class="name">seccion</text><text x="14" y="62" class="pk">PK id_seccion INT</text><text x="14" y="87" class="field">nombre_seccion</text><text x="14" y="112" class="field">periodo_academico</text><text x="14" y="137" class="field">capacidad_maxima</text><text x="14" y="162" class="field">estado</text></g>
+  <g transform="translate(480,480)"><rect class="card" width="300" height="205" rx="12"/><rect class="head2" width="300" height="38" rx="12"/><text x="14" y="26" class="name">curso</text><text x="14" y="62" class="pk">PK id_curso INT</text><text x="14" y="87" class="fk">FK id_seccion INT</text><text x="14" y="112" class="field">nombre / descripcion</text><text x="14" y="137" class="field">estado</text><text x="14" y="162" class="field">fecha_creacion</text></g>
+  <g transform="translate(930,480)"><rect class="card" width="280" height="190" rx="12"/><rect class="head2" width="280" height="38" rx="12"/><text x="14" y="26" class="name">asignacion_curso</text><text x="14" y="62" class="pk">PK id_asignacion INT</text><text x="14" y="87" class="fk">FK id_docente INT</text><text x="14" y="112" class="fk">FK id_curso INT</text><text x="14" y="137" class="field">estado</text><text x="14" y="162" class="field">fecha_asignacion</text></g>
+  <g transform="translate(1260,480)"><rect class="card" width="280" height="190" rx="12"/><rect class="head2" width="280" height="38" rx="12"/><text x="14" y="26" class="name">matricula</text><text x="14" y="62" class="pk">PK id_matricula INT</text><text x="14" y="87" class="fk">FK id_alumno INT</text><text x="14" y="112" class="fk">FK id_seccion INT</text><text x="14" y="137" class="field">fecha_matricula</text><text x="14" y="162" class="field">estado</text></g>
+
+  <g transform="translate(60,790)"><rect class="card" width="300" height="215" rx="12"/><rect class="head2" width="300" height="38" rx="12"/><text x="14" y="26" class="name">nota_curso</text><text x="14" y="62" class="pk">PK id_nota INT</text><text x="14" y="87" class="fk">FK id_curso / id_alumno</text><text x="14" y="112" class="field">nombre_evaluacion</text><text x="14" y="137" class="field">calificacion DECIMAL(5,2)</text><text x="14" y="162" class="field">ponderacion DECIMAL(5,2)</text><text x="14" y="187" class="field">fecha_registro</text></g>
+  <g transform="translate(480,790)"><rect class="card" width="300" height="215" rx="12"/><rect class="head2" width="300" height="38" rx="12"/><text x="14" y="26" class="name">horario_curso</text><text x="14" y="62" class="pk">PK id_horario INT</text><text x="14" y="87" class="fk">FK id_curso INT</text><text x="14" y="112" class="field">dia_semana</text><text x="14" y="137" class="field">hora_inicio / hora_fin</text><text x="14" y="162" class="field">aula / estado</text></g>
+  <g transform="translate(930,750)"><rect class="card" width="360" height="300" rx="12"/><rect class="head2" width="360" height="38" rx="12"/><text x="14" y="26" class="name">solicitud</text><text x="14" y="62" class="pk">PK id_solicitud INT</text><text x="14" y="87" class="field">tipo / estado</text><text x="14" y="112" class="fk">FK id_solicitante / id_revisor</text><text x="14" y="137" class="fk">FK id_curso / id_curso_destino</text><text x="14" y="162" class="fk">FK id_matricula / id_horario</text><text x="14" y="187" class="field">dia_semana / horas / aula</text><text x="14" y="212" class="field">motivo / comentario_revision</text><text x="14" y="237" class="field">fecha_creacion / fecha_revision</text><text x="14" y="274" class="label">CAMBIO_HORARIO · RECTIFICACION_CURSO</text></g>
+
+  <path class="rel" d="M340 220 H480" marker-end="url(#arrow)"/><path class="rel" d="M780 220 H930" marker-end="url(#arrow)"/><path class="rel" d="M780 245 H1260" marker-end="url(#arrow)"/>
+  <path class="rel" d="M200 315 V480" marker-end="url(#arrow)"/><path class="rel" d="M340 575 H480" marker-end="url(#arrow)"/><path class="rel" d="M780 575 H930" marker-end="url(#arrow)"/>
+  <path class="rel" d="M1070 320 V480" marker-end="url(#arrow)"/><path class="rel" d="M1260 575 H1210" marker-end="url(#arrow)"/>
+  <path class="rel" d="M630 685 V790" marker-end="url(#arrow)"/><path class="rel" d="M1070 670 V790 H810" marker-end="url(#arrow)"/>
+  <path class="rel" d="M1400 670 V750 H1290" marker-end="url(#arrow)"/><path class="rel" d="M340 900 H480" marker-end="url(#arrow)"/>
+  <path class="rel" d="M780 900 H930" marker-end="url(#arrow)"/><path class="rel" d="M630 380 V750 H930" marker-end="url(#arrow)"/>
+  <path class="rel" d="M1260 255 H1110 V750" marker-end="url(#arrow)"/>
+
+  <text x="60" y="1080" class="legend">PK = clave primaria · FK = clave foránea · Las líneas discontinuas representan relaciones entre entidades.</text>
+</svg>

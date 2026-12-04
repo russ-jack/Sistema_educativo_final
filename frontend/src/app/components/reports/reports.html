@@ -1,0 +1,65 @@
+<div class="page-header">
+  <h2>Reportes Académicos</h2>
+  <p>Consolidado institucional en tiempo real desde MySQL (Admin / Docente)</p>
+</div>
+
+<div *ngIf="errorMessage" class="alert-error">{{ errorMessage }}</div>
+
+<div *ngIf="summary" class="kpi-grid">
+  <div class="card kpi">
+    <span>Administradores</span>
+    <strong>{{ summary.totalAdmins }}</strong>
+  </div>
+  <div class="card kpi">
+    <span>Docentes</span>
+    <strong>{{ summary.totalDocentes }}</strong>
+  </div>
+  <div class="card kpi">
+    <span>Alumnos</span>
+    <strong>{{ summary.totalAlumnos }}</strong>
+  </div>
+  <div class="card kpi">
+    <span>Cursos Activos</span>
+    <strong>{{ summary.cursosActivos }} / {{ summary.totalCursos }}</strong>
+  </div>
+  <div class="card kpi">
+    <span>Matrículas</span>
+    <strong>{{ summary.totalMatriculas }}</strong>
+  </div>
+  <div class="card kpi">
+    <span>Notas Registradas</span>
+    <strong>{{ summary.totalNotas }}</strong>
+  </div>
+</div>
+
+<div *ngIf="summary" class="card" style="margin-top: 22px;">
+  <h3>Cursos por Sección y Matrículas</h3>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Curso</th>
+          <th>Sección</th>
+          <th>Periodo</th>
+          <th>Matriculados / Capacidad</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of summary.cursosDetalle">
+          <td><strong>#{{ c.idCurso }}</strong></td>
+          <td>{{ c.nombre }}</td>
+          <td>{{ c.seccion }}</td>
+          <td>{{ c.periodo }}</td>
+          <td>{{ c.matriculados }} / {{ c.capacidadMaxima }}</td>
+          <td>
+            <span class="badge" [ngClass]="c.estado === 'ACTIVO' ? 'badge-activo' : 'badge-inactivo'">
+              {{ c.estado }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,55 @@
+.welcome-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.welcome-banner h1 {
+  margin: 0 0 6px;
+  font-size: 1.45rem;
+}
+
+.welcome-banner p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.quick-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kpi-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.kpi-value {
+  font-size: 2rem;
+  color: var(--primary);
+}
+
+.kpi-card small {
+  color: var(--text-muted);
+}
+
+.muted {
+  color: var(--text-muted);
+}

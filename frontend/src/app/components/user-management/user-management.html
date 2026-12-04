@@ -1,0 +1,96 @@
+<div class="page-header">
+  <h2>Gestión de Usuarios y Roles (Solo Administrador)</h2>
+  <p>{{ formStatusMessage }}</p>
+</div>
+
+<div *ngIf="feedbackMessage" class="alert-success">{{ feedbackMessage }}</div>
+<div *ngIf="errorMessage" class="alert-error">{{ errorMessage }}</div>
+
+<div class="card" style="margin-bottom: 22px;">
+  <h3>{{ editingUserId ? 'Editar Usuario' : 'Registrar Nuevo Usuario' }}</h3>
+  <form [formGroup]="userForm" (ngSubmit)="onSubmit()">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="user-nombre">Nombres</label>
+        <input id="user-nombre" type="text" formControlName="nombre" placeholder="Ej. Russ Jack" />
+      </div>
+      <div class="form-group">
+        <label for="user-apellido">Apellidos</label>
+        <input id="user-apellido" type="text" formControlName="apellido" placeholder="Ej. Tapia Apaza" />
+      </div>
+      <div class="form-group">
+        <label for="user-dni">DNI (8 dígitos)</label>
+        <input id="user-dni" type="text" formControlName="dni" maxlength="8" placeholder="Ej. 22222222" />
+        <span class="error-text" *ngIf="userForm.get('dni')?.hasError('dniExists')">Este DNI ya está registrado.</span>
+      </div>
+      <div class="form-group">
+        <label for="user-email">Email Institucional</label>
+        <input id="user-email" type="email" formControlName="email" placeholder="usuario@idat.edu.pe" />
+        <span class="error-text" *ngIf="userForm.get('email')?.hasError('correoExists')">Este email ya está registrado.</span>
+      </div>
+      <div class="form-group">
+        <label for="user-rol">Rol</label>
+        <select id="user-rol" formControlName="idRol">
+          <option *ngFor="let r of roles" [ngValue]="r.idRol">
+            {{ r.nombreRol | roleLabel }}
+          </option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="user-password">Contraseña</label>
+        <input id="user-password" type="password" formControlName="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password" />
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="userForm.invalid || userForm.pending">
+        {{ editingUserId ? 'Actualizar Usuario' : 'Registrar Usuario' }}
+      </button>
+      <button type="button" class="btn btn-secondary" *ngIf="editingUserId" (click)="resetForm()">Cancelar</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Directorio de Usuarios</h3>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>DNI</th>
+          <th>Nombre Completo</th>
+          <th>Email</th>
+          <th>Rol</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let u of users">
+          <td><strong>{{ u.dni }}</strong></td>
+          <td>{{ u.nombre }} {{ u.apellido }}</td>
+          <td>{{ u.email }}</td>
+          <td>
+            <span class="badge"
+              [ngClass]="{
+                'badge-admin': u.rol.nombreRol === 'ADMIN',
+                'badge-profesor': u.rol.nombreRol === 'DOCENTE',
+                'badge-estudiante': u.rol.nombreRol === 'ALUMNO'
+              }">
+              {{ u.rol.nombreRol | roleLabel }}
+            </span>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="u.estado ? 'badge-activo' : 'badge-inactivo'">
+              {{ u.estado ? 'ACTIVO' : 'INACTIVO' }}
+            </span>
+          </td>
+          <td class="actions-cell">
+            <button class="btn btn-secondary btn-sm" (click)="onEdit(u)">Editar</button>
+            <button class="btn btn-danger btn-sm" (click)="onDelete(u.idUsuario!)">Eliminar</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

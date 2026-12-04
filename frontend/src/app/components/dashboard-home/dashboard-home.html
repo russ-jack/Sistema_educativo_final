@@ -1,0 +1,115 @@
+<div class="welcome-banner card">
+  <div>
+    <h1>Bienvenido, {{ authService.getFullName() || authService.getDni() }}</h1>
+    <p>
+      Has iniciado sesión como <strong>{{ authService.getUserRole() | roleLabel }}</strong>
+      con autenticación JWT activa.
+    </p>
+  </div>
+  <div class="quick-actions">
+    <a routerLink="/dashboard/cursos" class="btn btn-primary">Ver Cursos</a>
+    <a *appHasRole="'ADMIN'" routerLink="/dashboard/usuarios" class="btn btn-secondary">Gestionar Usuarios</a>
+    <a *appHasRole="['ADMIN', 'DOCENTE']" routerLink="/dashboard/reportes" class="btn btn-secondary">Ver Reportes</a>
+  </div>
+</div>
+
+<div *appHasRole="['ADMIN', 'DOCENTE']" class="kpi-grid">
+  <div class="card kpi-card">
+    <span class="kpi-label">Usuarios Registrados</span>
+    <strong class="kpi-value">{{ summary?.totalUsuarios ?? '-' }}</strong>
+    <small>{{ summary?.totalAlumnos ?? 0 }} alumnos · {{ summary?.totalDocentes ?? 0 }} docentes</small>
+  </div>
+  <div class="card kpi-card">
+    <span class="kpi-label">Cursos Activos</span>
+    <strong class="kpi-value">{{ summary?.cursosActivos ?? '-' }}</strong>
+    <small>en {{ summary?.totalSecciones ?? 0 }} secciones</small>
+  </div>
+  <div class="card kpi-card">
+    <span class="kpi-label">Matrículas y Notas</span>
+    <strong class="kpi-value">{{ summary?.totalMatriculas ?? '-' }}</strong>
+    <small>{{ summary?.totalNotas ?? 0 }} evaluaciones registradas</small>
+  </div>
+</div>
+
+<!-- Vista para DOCENTE -->
+<div *appHasRole="'DOCENTE'" class="card" style="margin-top: 20px;">
+  <h3>Mis Cursos Asignados (asignacion_curso)</h3>
+  <div class="table-wrapper" *ngIf="myAsignaciones.length > 0; else noCourses">
+    <table>
+      <thead>
+        <tr>
+          <th>Curso</th>
+          <th>Sección</th>
+          <th>Periodo</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let a of myAsignaciones">
+          <td><strong>{{ a.curso.nombre }}</strong></td>
+          <td>{{ a.curso.seccion.nombreSeccion }}</td>
+          <td>{{ a.curso.seccion.periodoAcademico }}</td>
+          <td><span class="badge badge-activo">{{ a.estado ? 'ACTIVO' : 'INACTIVO' }}</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ng-template #noCourses>
+    <p class="muted">No tiene cursos asignados actualmente.</p>
+  </ng-template>
+</div>
+
+<!-- Vista para ALUMNO -->
+<div *appHasRole="'ALUMNO'" class="card" style="margin-top: 20px;">
+  <h3>Mis Matrículas (Secciones)</h3>
+  <div class="table-wrapper" *ngIf="myMatriculas.length > 0; else noMat">
+    <table>
+      <thead>
+        <tr>
+          <th>Sección</th>
+          <th>Periodo Académico</th>
+          <th>Fecha Matrícula</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let m of myMatriculas">
+          <td><strong>{{ m.seccion.nombreSeccion }}</strong></td>
+          <td>{{ m.seccion.periodoAcademico }}</td>
+          <td>{{ m.fechaMatricula }}</td>
+          <td><span class="badge badge-estudiante">{{ m.estado ? 'MATRICULADO' : 'INACTIVO' }}</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ng-template #noMat>
+    <p class="muted">Aún no estás matriculado en ninguna sección.</p>
+  </ng-template>
+</div>
+
+<div *appHasRole="'ALUMNO'" class="card" style="margin-top: 20px;">
+  <h3>Mis Últimas Calificaciones</h3>
+  <div class="table-wrapper" *ngIf="myNotas.length > 0; else noNotas">
+    <table>
+      <thead>
+        <tr>
+          <th>Curso</th>
+          <th>Evaluación</th>
+          <th>Calificación</th>
+          <th>Ponderación</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let n of myNotas">
+          <td><strong>{{ n.curso.nombre }}</strong></td>
+          <td>{{ n.nombreEvaluacion }}</td>
+          <td><strong>{{ n.calificacion }}</strong></td>
+          <td>{{ n.ponderacion }}%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ng-template #noNotas>
+    <p class="muted">Aún no tienes evaluaciones registradas.</p>
+  </ng-template>
+</div>

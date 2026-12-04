@@ -1,0 +1,192 @@
+<div class="page-header">
+  <h2>{{ authService.getUserRole() === 'ALUMNO' ? 'Mis Matrículas y Notas' : 'Gestión de Notas (Máx. 3 / Promedio) y Matrículas' }}</h2>
+  <p>Docente y Admin: C/R/A/E de notas (máximo 3 por alumno y curso) · Alumno: Consulta</p>
+</div>
+
+<div *ngIf="feedbackMessage" class="alert-success" role="status">{{ feedbackMessage }}</div>
+<div *ngIf="warningMessage" class="alert-warning" role="status" aria-live="polite">{{ warningMessage }}</div>
+<div *ngIf="errorMessage" class="alert-error" role="alert">{{ errorMessage }}</div>
+
+<!-- Consulta de promedio exclusivamente con los cursos e identidad del ALUMNO autenticado -->
+<section *appHasRole="'ALUMNO'" class="card student-average-card" aria-labelledby="student-average-title">
+  <h3 id="student-average-title">Consultar mi promedio</h3>
+  <p class="average-help">
+    Selecciona uno de tus cursos con calificaciones. La consulta siempre se realiza con tu propio perfil de alumno.
+  </p>
+
+  <div class="average-controls">
+    <div class="form-group">
+      <label for="student-average-course">Mi curso</label>
+      <select
+        id="student-average-course"
+        [(ngModel)]="selectedCursoPromedio"
+        (ngModelChange)="promedioInfo = null"
+        [disabled]="cursos.length === 0 || promedioLoading">
+        <option [ngValue]="null">-- Seleccione un curso --</option>
+        <option *ngFor="let c of cursos" [ngValue]="c.idCurso">{{ c.nombre }}</option>
+      </select>
+    </div>
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="onConsultarPromedio()"
+      [disabled]="!selectedCursoPromedio || promedioLoading">
+      {{ promedioLoading ? 'Consultando...' : 'Consultar promedio' }}
+    </button>
+  </div>
+
+  <p *ngIf="cursos.length === 0" class="average-help">
+    Aún no tienes cursos con evaluaciones disponibles para calcular un promedio.
+  </p>
+
+  <div *ngIf="promedioInfo" class="alert-success average-result" role="status" aria-live="polite">
+    <span>Evaluaciones registradas: <strong>{{ promedioInfo.cantidadEvaluaciones }} / 3</strong></span>
+    <span>Tu promedio ponderado: <strong>{{ promedioInfo.promedioPonderado | number:'1.2-2' }}</strong></span>
+  </div>
+</section>
+
+<!-- Registro de Notas (DOCENTE y ADMIN) -->
+<div *appHasRole="['ADMIN', 'DOCENTE']" class="card" style="margin-bottom: 22px;">
+  <h3>{{ editingNotaId ? 'Editar Evaluación' : 'Registrar Nota de Curso (Máx. 3 por alumno)' }}</h3>
+  <form [formGroup]="notaForm" (ngSubmit)="onSubmitNota()">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="note-curso">Curso</label>
+        <select id="note-curso" formControlName="idCurso" (change)="onConsultarPromedio()">
+          <option [ngValue]="null">-- Seleccione curso --</option>
+          <option *ngFor="let c of cursos" [ngValue]="c.idCurso">{{ c.nombre }}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="note-alumno">Alumno para Calificación</label>
+        <select id="note-alumno" formControlName="idAlumno" (change)="onConsultarPromedio()">
+          <option [ngValue]="null">-- Seleccione alumno --</option>
+          <option *ngFor="let a of alumnos" [ngValue]="a.idAlumno">
+            {{ a.usuario.nombre }} {{ a.usuario.apellido }} ({{ a.usuario.dni }})
+          </option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="note-nombre">Nombre de Evaluación</label>
+        <input id="note-nombre" type="text" formControlName="nombreEvaluacion" placeholder="Ej. Evaluación Continua 1" />
+      </div>
+      <div class="form-group">
+        <label for="note-calificacion">Calificación (0 - 20)</label>
+        <input id="note-calificacion" type="number" formControlName="calificacion" min="0" max="20" step="0.5" />
+      </div>
+      <div class="form-group">
+        <label for="note-ponderacion">Ponderación (%)</label>
+        <input id="note-ponderacion" type="number" formControlName="ponderacion" min="1" max="100" />
+      </div>
+    </div>
+
+    <div *ngIf="promedioInfo" class="alert-success" style="margin-top: 14px;">
+      Evaluaciones registradas: <strong>{{ promedioInfo.cantidadEvaluaciones }} / 3</strong> ·
+      Promedio Ponderado Actual: <strong>{{ promedioInfo.promedioPonderado }}</strong>
+    </div>
+
+    <div class="form-actions" style="margin-top: 14px; display: flex; gap: 10px;">
+      <button type="submit" class="btn btn-primary" [disabled]="notaForm.invalid">
+        {{ editingNotaId ? 'Actualizar Nota' : 'Registrar Nota' }}
+      </button>
+      <button type="button" class="btn btn-secondary" *ngIf="editingNotaId" (click)="editingNotaId = null; notaForm.reset({ ponderacion: 30 })">
+        Cancelar
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Tabla de Notas -->
+<div class="card" style="margin-bottom: 22px;">
+  <h3>Listado de Calificaciones (nota_curso)</h3>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th *appHasRole="['ADMIN', 'DOCENTE']">Alumno</th>
+          <th>Curso</th>
+          <th>Evaluación</th>
+          <th>Calificación</th>
+          <th>Ponderación</th>
+          <th *appHasRole="['ADMIN', 'DOCENTE']">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let n of notas">
+          <td *appHasRole="['ADMIN', 'DOCENTE']">
+            <strong>{{ n.alumno.usuario.nombre }} {{ n.alumno.usuario.apellido }}</strong>
+          </td>
+          <td>{{ n.curso.nombre }}</td>
+          <td>{{ n.nombreEvaluacion }}</td>
+          <td><strong>{{ n.calificacion }}</strong></td>
+          <td>{{ n.ponderacion }}%</td>
+          <td *appHasRole="['ADMIN', 'DOCENTE']" class="actions-cell">
+            <button class="btn btn-secondary btn-sm" (click)="onEditNota(n)">Editar</button>
+            <button class="btn btn-danger btn-sm" (click)="onDeleteNota(n.idNota!)">Eliminar</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Matrícula por Sección (solo ADMIN) -->
+<div *appHasRole="'ADMIN'" class="card" style="margin-bottom: 22px;">
+  <h3>Matricular Alumno en Sección (matricula)</h3>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="matricula-alumno">Alumno para Matrícula</label>
+      <select id="matricula-alumno" [(ngModel)]="selectedAlumnoMatricula">
+        <option [ngValue]="null">-- Seleccione alumno --</option>
+        <option *ngFor="let a of alumnos" [ngValue]="a.idAlumno">
+          {{ a.usuario.nombre }} {{ a.usuario.apellido }}
+        </option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="matricula-seccion">Sección</label>
+      <select id="matricula-seccion" [(ngModel)]="selectedSeccionMatricula">
+        <option [ngValue]="null">-- Seleccione sección --</option>
+        <option *ngFor="let s of secciones" [ngValue]="s.idSeccion">
+          {{ s.nombreSeccion }} ({{ s.periodoAcademico }})
+        </option>
+      </select>
+    </div>
+  </div>
+  <div style="margin-top: 14px;">
+    <button type="button" class="btn btn-primary" [disabled]="!selectedAlumnoMatricula || !selectedSeccionMatricula" (click)="onCreateMatricula()">
+      Registrar Matrícula
+    </button>
+  </div>
+</div>
+
+<!-- Listado de Matrículas -->
+<div class="card">
+  <h3>Matrículas Vigentes (matricula)</h3>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th *appHasRole="['ADMIN', 'DOCENTE']">Alumno</th>
+          <th>Sección</th>
+          <th>Periodo</th>
+          <th>Fecha</th>
+          <th *appHasRole="'ADMIN'">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let m of matriculas">
+          <td *appHasRole="['ADMIN', 'DOCENTE']">
+            <strong>{{ m.alumno.usuario.nombre }} {{ m.alumno.usuario.apellido }}</strong>
+          </td>
+          <td>{{ m.seccion.nombreSeccion }}</td>
+          <td>{{ m.seccion.periodoAcademico }}</td>
+          <td>{{ m.fechaMatricula }}</td>
+          <td *appHasRole="'ADMIN'">
+            <button class="btn btn-danger btn-sm" (click)="onDeleteMatricula(m.idMatricula!)">Anular</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

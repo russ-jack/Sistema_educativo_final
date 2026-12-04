@@ -1,0 +1,279 @@
+<div class="page-header">
+  <span class="eyebrow">Gestión académica</span>
+  <h2>Horarios y Solicitudes</h2>
+  <p *ngIf="role === 'ADMIN'">Administra horarios y revisa todas las solicitudes académicas.</p>
+  <p *ngIf="role === 'DOCENTE'">Solicita cambios para tus cursos asignados y revisa las rectificaciones que te corresponden.</p>
+  <p *ngIf="role === 'ALUMNO'">Consulta tus horarios, solicita una rectificación y sigue el estado de tu solicitud.</p>
+</div>
+
+<div *ngIf="feedbackMessage" class="alert-success" role="status" aria-live="polite">{{ feedbackMessage }}</div>
+<div *ngIf="errorMessage" class="alert-error" role="alert">{{ errorMessage }}</div>
+
+<!-- ADMIN: gestión directa de horarios -->
+<section *ngIf="role === 'ADMIN'" class="card form-card" aria-labelledby="create-schedule-title">
+  <div class="section-heading">
+    <div>
+      <span class="section-kicker">Administración</span>
+      <h3 id="create-schedule-title">Crear horario</h3>
+    </div>
+    <span class="role-note">Solo ADMIN</span>
+  </div>
+  <form [formGroup]="horarioForm" (ngSubmit)="onSubmitHorario()">
+    <div class="form-grid">
+      <div class="form-group field-wide">
+        <label for="schedule-course">Curso activo</label>
+        <select id="schedule-course" formControlName="idCurso" required [disabled]="loadingCatalogo || submittingHorario">
+          <option [ngValue]="null">{{ loadingCatalogo ? 'Cargando cursos...' : '-- Seleccione un curso --' }}</option>
+          <option *ngFor="let curso of cursosCatalogo" [ngValue]="curso.idCurso">{{ cursoLabel(curso) }}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="schedule-day">Día</label>
+        <select id="schedule-day" formControlName="diaSemana" required [disabled]="submittingHorario">
+          <option *ngFor="let dia of diasSemana" [ngValue]="dia.value">{{ dia.label }}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="schedule-start">Hora de inicio</label>
+        <input id="schedule-start" type="time" formControlName="horaInicio" required [disabled]="submittingHorario" />
+      </div>
+      <div class="form-group">
+        <label for="schedule-end">Hora de fin</label>
+        <input id="schedule-end" type="time" formControlName="horaFin" required [disabled]="submittingHorario" />
+      </div>
+      <div class="form-group">
+        <label for="schedule-room">Aula</label>
+        <input id="schedule-room" type="text" formControlName="aula" maxlength="80" required placeholder="Ej. A-204" [disabled]="submittingHorario" />
+      </div>
+    </div>
+    <p *ngIf="!loadingCatalogo && cursosCatalogo.length === 0" class="form-help">No hay cursos activos disponibles.</p>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="horarioForm.invalid || submittingHorario || loadingCatalogo">
+        {{ submittingHorario ? 'Guardando...' : 'Crear horario' }}
+      </button>
+    </div>
+  </form>
+</section>
+
+<!-- DOCENTE: solicitud, nunca edición directa -->
+<section *ngIf="role === 'DOCENTE'" class="card form-card" aria-labelledby="schedule-request-title">
+  <div class="section-heading">
+    <div>
+      <span class="section-kicker">Solicitud docente</span>
+      <h3 id="schedule-request-title">Solicitar cambio de horario</h3>
+    </div>
+    <span class="role-note">Requiere aprobación</span>
+  </div>
+  <p class="section-description">El cambio no modifica el horario actual hasta que un administrador apruebe la solicitud.</p>
+  <form [formGroup]="cambioHorarioForm" (ngSubmit)="onSubmitCambioHorario()">
+    <div class="form-grid">
+      <div class="form-group field-wide">
+        <label for="change-course">Curso asignado</label>
+        <select id="change-course" formControlName="idCurso" required [disabled]="loadingAsignaciones || submittingSolicitud">
+          <option [ngValue]="null">{{ loadingAsignaciones ? 'Cargando asignaciones...' : '-- Seleccione un curso --' }}</option>
+          <option *ngFor="let curso of cursosAsignados" [ngValue]="curso.idCurso">{{ cursoLabel(curso) }}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="change-day">Nuevo día</label>
+        <select id="change-day" formControlName="diaSemana" required [disabled]="submittingSolicitud">
+          <option *ngFor="let dia of diasSemana" [ngValue]="dia.value">{{ dia.label }}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="change-start">Nueva hora de inicio</label>
+        <input id="change-start" type="time" formControlName="horaInicio" required [disabled]="submittingSolicitud" />
+      </div>
+      <div class="form-group">
+        <label for="change-end">Nueva hora de fin</label>
+        <input id="change-end" type="time" formControlName="horaFin" required [disabled]="submittingSolicitud" />
+      </div>
+      <div class="form-group">
+        <label for="change-room">Nueva aula</label>
+        <input id="change-room" type="text" formControlName="aula" maxlength="80" required placeholder="Ej. B-102" [disabled]="submittingSolicitud" />
+      </div>
+      <div class="form-group field-full">
+        <label for="change-reason">Motivo del cambio</label>
+        <textarea id="change-reason" formControlName="motivo" rows="3" maxlength="1000" required placeholder="Explica por qué necesitas este cambio" [disabled]="submittingSolicitud"></textarea>
+      </div>
+    </div>
+    <p *ngIf="!loadingAsignaciones && cursosAsignados.length === 0" class="form-help">No tienes cursos activos asignados para solicitar un cambio.</p>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="cambioHorarioForm.invalid || submittingSolicitud || loadingAsignaciones">
+        {{ submittingSolicitud ? 'Enviando...' : 'Enviar solicitud' }}
+      </button>
+    </div>
+  </form>
+</section>
+
+<!-- ALUMNO: rectificación sobre matrícula propia -->
+<section *ngIf="role === 'ALUMNO'" class="card form-card" aria-labelledby="rectification-title">
+  <div class="section-heading">
+    <div>
+      <span class="section-kicker">Solicitud de alumno</span>
+      <h3 id="rectification-title">Solicitar rectificación de curso</h3>
+    </div>
+    <span class="role-note">Revisión docente</span>
+  </div>
+  <p class="section-description">Selecciona una matrícula propia y el curso activo al que deseas cambiar.</p>
+  <form [formGroup]="rectificacionForm" (ngSubmit)="onSubmitRectificacion()">
+    <div class="form-grid">
+      <div class="form-group field-wide">
+        <label for="rectification-enrollment">Mi matrícula activa</label>
+        <select id="rectification-enrollment" formControlName="idMatricula" required [disabled]="loadingMatriculas || submittingSolicitud">
+          <option [ngValue]="null">{{ loadingMatriculas ? 'Cargando matrículas...' : '-- Seleccione una matrícula --' }}</option>
+          <option *ngFor="let matricula of matriculas" [ngValue]="matricula.idMatricula">{{ matriculaLabel(matricula) }}</option>
+        </select>
+      </div>
+      <div class="form-group field-wide">
+        <label for="rectification-course">Curso destino activo</label>
+        <select id="rectification-course" formControlName="idCursoDestino" required [disabled]="loadingCatalogo || submittingSolicitud">
+          <option [ngValue]="null">{{ loadingCatalogo ? 'Cargando catálogo...' : '-- Seleccione un curso destino --' }}</option>
+          <option *ngFor="let curso of cursosCatalogo" [ngValue]="curso.idCurso">{{ cursoLabel(curso) }}</option>
+        </select>
+      </div>
+      <div class="form-group field-full">
+        <label for="rectification-reason">Motivo de la rectificación</label>
+        <textarea id="rectification-reason" formControlName="motivo" rows="3" maxlength="1000" required placeholder="Explica el motivo de tu solicitud" [disabled]="submittingSolicitud"></textarea>
+      </div>
+    </div>
+    <p *ngIf="!loadingMatriculas && matriculas.length === 0" class="form-help">No tienes matrículas activas disponibles para rectificar.</p>
+    <p *ngIf="!loadingCatalogo && cursosCatalogo.length === 0" class="form-help">No hay cursos destino activos disponibles.</p>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="rectificacionForm.invalid || submittingSolicitud || loadingMatriculas || loadingCatalogo">
+        {{ submittingSolicitud ? 'Enviando...' : 'Enviar rectificación' }}
+      </button>
+    </div>
+  </form>
+</section>
+
+<section class="card table-card" aria-labelledby="schedules-title" [attr.aria-busy]="loadingHorarios">
+  <div class="section-heading">
+    <div>
+      <span class="section-kicker">Programación</span>
+      <h3 id="schedules-title">Horarios de cursos</h3>
+    </div>
+  </div>
+  <div *ngIf="loadingHorarios" class="loading-state" role="status" aria-live="polite">Cargando horarios...</div>
+  <div *ngIf="!loadingHorarios" class="table-wrapper">
+    <table>
+      <caption class="sr-only">Listado de horarios por curso</caption>
+      <thead>
+        <tr>
+          <th scope="col">Curso</th>
+          <th scope="col">Sección / Periodo</th>
+          <th scope="col">Día</th>
+          <th scope="col">Horario</th>
+          <th scope="col">Aula</th>
+          <th scope="col">Estado</th>
+          <th *ngIf="role === 'ADMIN'" scope="col">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let horario of horarios">
+          <td><strong>{{ horario.curso?.nombre || 'Curso no disponible' }}</strong></td>
+          <td>{{ horario.curso?.seccion?.nombreSeccion || '—' }} · {{ horario.curso?.seccion?.periodoAcademico || '—' }}</td>
+          <td>{{ horario.diaSemana }}</td>
+          <td>{{ shortTime(horario.horaInicio) }} – {{ shortTime(horario.horaFin) }}</td>
+          <td>{{ horario.aula }}</td>
+          <td>
+            <span class="badge" [ngClass]="horario.estado ? 'badge-activo' : 'badge-inactivo'">
+              {{ horario.estado ? 'Activo' : 'Inactivo' }}
+            </span>
+          </td>
+          <td *ngIf="role === 'ADMIN'" class="actions-cell">
+            <button
+              type="button"
+              class="btn btn-danger btn-sm"
+              (click)="onDeleteHorario(horario.idHorario)"
+              [disabled]="deletingHorarioId === horario.idHorario"
+              [attr.aria-label]="'Eliminar horario ' + horario.idHorario + ' de ' + horario.curso?.nombre">
+              {{ deletingHorarioId === horario.idHorario ? 'Eliminando...' : 'Eliminar' }}
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="horarios.length === 0">
+          <td class="empty-state" [attr.colspan]="role === 'ADMIN' ? 7 : 6">No hay horarios registrados.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card table-card" aria-labelledby="requests-title" [attr.aria-busy]="loadingSolicitudes">
+  <div class="section-heading">
+    <div>
+      <span class="section-kicker">Seguimiento</span>
+      <h3 id="requests-title">{{ role === 'ALUMNO' ? 'Historial de mis solicitudes' : 'Solicitudes académicas' }}</h3>
+    </div>
+  </div>
+  <p *ngIf="role === 'DOCENTE'" class="section-description">Solo puedes revisar rectificaciones pendientes de los cursos que tienes asignados.</p>
+  <div *ngIf="loadingSolicitudes" class="loading-state" role="status" aria-live="polite">Cargando solicitudes...</div>
+  <div *ngIf="!loadingSolicitudes" class="table-wrapper">
+    <table class="requests-table">
+      <caption class="sr-only">Solicitudes académicas y su estado de revisión</caption>
+      <thead>
+        <tr>
+          <th scope="col">Tipo</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Curso origen / destino</th>
+          <th scope="col">Horario propuesto</th>
+          <th scope="col">Motivo</th>
+          <th scope="col">Creación</th>
+          <th scope="col">Revisión</th>
+          <th *ngIf="role !== 'ALUMNO'" scope="col">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let solicitud of solicitudesVisibles">
+          <td><strong>{{ tipoLabel(solicitud.tipo) }}</strong><small class="request-id">#{{ solicitud.idSolicitud }}</small></td>
+          <td><span class="badge" [ngClass]="estadoBadgeClass(solicitud.estado)">{{ estadoLabel(solicitud.estado) }}</span></td>
+          <td>
+            <span>{{ cursoOrigen(solicitud) }}</span>
+            <small *ngIf="solicitud.tipo === 'RECTIFICACION_CURSO'" class="destination">→ {{ cursoDestino(solicitud) }}</small>
+          </td>
+          <td>{{ horarioPropuesto(solicitud) }}</td>
+          <td>
+            <span class="reason-text">{{ solicitud.motivo }}</span>
+            <small *ngIf="solicitud.comentarioRevision" class="review-comment">Revisión: {{ solicitud.comentarioRevision }}</small>
+          </td>
+          <td>{{ solicitud.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ solicitud.fechaRevision ? (solicitud.fechaRevision | date:'dd/MM/yyyy HH:mm') : 'Pendiente' }}</td>
+          <td *ngIf="role !== 'ALUMNO'" class="actions-cell">
+            <ng-container *ngIf="canReview(solicitud); else noReviewActions">
+              <button type="button" class="btn btn-primary btn-sm" (click)="abrirRevision(solicitud, 'APROBADA')" [attr.aria-label]="'Aprobar solicitud ' + solicitud.idSolicitud">Aprobar</button>
+              <button type="button" class="btn btn-danger btn-sm" (click)="abrirRevision(solicitud, 'RECHAZADA')" [attr.aria-label]="'Rechazar solicitud ' + solicitud.idSolicitud">Rechazar</button>
+            </ng-container>
+            <ng-template #noReviewActions><span class="muted">Sin acciones</span></ng-template>
+          </td>
+        </tr>
+        <tr *ngIf="solicitudesVisibles.length === 0">
+          <td class="empty-state" [attr.colspan]="role === 'ALUMNO' ? 7 : 8">No hay solicitudes para mostrar.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div *ngIf="solicitudEnRevision as seleccionada" class="review-panel">
+    <div class="section-heading">
+      <div>
+        <span class="section-kicker">Revisión #{{ seleccionada.idSolicitud }}</span>
+        <h4>{{ decisionRevision === 'APROBADA' ? 'Aprobar' : 'Rechazar' }} {{ tipoLabel(seleccionada.tipo).toLowerCase() }}</h4>
+      </div>
+    </div>
+    <p class="section-description">{{ cursoOrigen(seleccionada) }} · {{ seleccionada.motivo }}</p>
+    <form [formGroup]="revisionForm" (ngSubmit)="onSubmitRevision()">
+      <div class="form-group">
+        <label for="review-comment">Comentario de revisión</label>
+        <textarea id="review-comment" formControlName="comentarioRevision" rows="3" maxlength="1000" required aria-describedby="review-comment-help" placeholder="Registra la justificación de tu decisión" [disabled]="submittingRevision"></textarea>
+        <small id="review-comment-help" class="form-help">El comentario quedará asociado a la decisión.</small>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn" [ngClass]="decisionRevision === 'RECHAZADA' ? 'btn-danger' : 'btn-primary'" [disabled]="revisionForm.invalid || submittingRevision">
+          {{ submittingRevision ? 'Guardando...' : (decisionRevision === 'APROBADA' ? 'Confirmar aprobación' : 'Confirmar rechazo') }}
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="cancelarRevision()" [disabled]="submittingRevision">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</section>

@@ -1,0 +1,57 @@
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <span class="logo-dot"></span>
+      <div>
+        <strong>IDAT Académico</strong>
+        <small>Portal SPA</small>
+      </div>
+    </div>
+
+    <nav class="nav-menu">
+      <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        Inicio
+      </a>
+      <a routerLink="/dashboard/cursos" routerLinkActive="active">
+        Cursos y Secciones
+      </a>
+      <a routerLink="/dashboard/inscripciones" routerLinkActive="active">
+        {{ authService.getUserRole() === 'ALUMNO' ? 'Mis Notas y Matrícula' : 'Notas (Max. 3) y Matrículas' }}
+      </a>
+      <a routerLink="/dashboard/solicitudes" routerLinkActive="active">
+        Horarios y Solicitudes
+      </a>
+      <a *appHasRole="'ADMIN'" routerLink="/dashboard/usuarios" routerLinkActive="active">
+        Usuarios y Roles
+      </a>
+      <a *appHasRole="['ADMIN', 'DOCENTE']" routerLink="/dashboard/reportes" routerLinkActive="active">
+        Reportes
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="btn btn-secondary btn-sm full" (click)="logout()">Cerrar Sesión</button>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-title">Sistema de Gestión Académica</div>
+      <div class="user-pill">
+        <span class="user-name">{{ authService.getFullName() || authService.getDni() }}</span>
+        <span class="badge"
+          [ngClass]="{
+            'badge-admin': authService.getUserRole() === 'ADMIN',
+            'badge-profesor': authService.getUserRole() === 'DOCENTE',
+            'badge-estudiante': authService.getUserRole() === 'ALUMNO'
+          }">
+          {{ authService.getUserRole() | roleLabel }}
+        </span>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

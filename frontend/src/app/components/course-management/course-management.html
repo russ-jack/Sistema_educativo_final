@@ -1,0 +1,131 @@
+<div class="page-header">
+  <h2>Gestión de Cursos y Secciones</h2>
+  <p>Admin: C/R/A/E · Docente y Alumno: Consulta de cursos</p>
+</div>
+
+<div *ngIf="feedbackMessage" class="alert-success">{{ feedbackMessage }}</div>
+<div *ngIf="errorMessage" class="alert-error">{{ errorMessage }}</div>
+
+<!-- Formulario C/R/A/E exclusivo para ADMIN -->
+<div *appHasRole="'ADMIN'" class="card" style="margin-bottom: 22px;">
+  <h3>{{ editingCourseId ? 'Editar Curso' : 'Registrar Nuevo Curso' }}</h3>
+  <form [formGroup]="courseForm" (ngSubmit)="onSubmit()">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="course-nombre">Nombre del Curso</label>
+        <input id="course-nombre" type="text" formControlName="nombre" placeholder="Ej. Desarrollo de Interfaces 3" />
+      </div>
+      <div class="form-group">
+        <label for="course-seccion">Sección / Periodo</label>
+        <select id="course-seccion" formControlName="idSeccion">
+          <option *ngFor="let s of secciones" [ngValue]="s.idSeccion">
+            {{ s.nombreSeccion }} ({{ s.periodoAcademico }})
+          </option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="course-estado">Estado</label>
+        <select id="course-estado" formControlName="estado">
+          <option [ngValue]="true">ACTIVO</option>
+          <option [ngValue]="false">INACTIVO</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-top: 14px;">
+      <label for="course-descripcion">Descripción</label>
+      <textarea id="course-descripcion" formControlName="descripcion" rows="2" placeholder="Descripción del curso"></textarea>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="courseForm.invalid">
+        {{ editingCourseId ? 'Actualizar Curso' : 'Guardar Curso' }}
+      </button>
+      <button type="button" class="btn btn-secondary" *ngIf="editingCourseId" (click)="resetForm()">
+        Cancelar
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Asignación Docente <-> Curso (solo ADMIN) -->
+<div *appHasRole="'ADMIN'" class="card" style="margin-bottom: 22px;">
+  <h3>Asignar Docente a Curso (asignacion_curso)</h3>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="assignment-docente">Docente</label>
+      <select id="assignment-docente" [(ngModel)]="selectedDocenteId">
+        <option [ngValue]="null">-- Seleccione docente --</option>
+        <option *ngFor="let d of docentes" [ngValue]="d.idDocente">
+          {{ d.usuario.nombre }} {{ d.usuario.apellido }} ({{ d.especialidad }})
+        </option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="assignment-curso">Curso</label>
+      <select id="assignment-curso" [(ngModel)]="selectedCursoId">
+        <option [ngValue]="null">-- Seleccione curso --</option>
+        <option *ngFor="let c of courses" [ngValue]="c.idCurso">
+          {{ c.nombre }} - {{ c.seccion.nombreSeccion }}
+        </option>
+      </select>
+    </div>
+  </div>
+  <div class="form-actions">
+    <button type="button" class="btn btn-primary" [disabled]="!selectedDocenteId || !selectedCursoId" (click)="onAssignDocente()">
+      Asignar Docente
+    </button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-toolbar">
+    <h3>Listado de Cursos</h3>
+    <input
+      type="text"
+      class="search-input"
+      [(ngModel)]="searchTerm"
+      placeholder="Buscar por nombre, sección o periodo..." />
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Curso</th>
+          <th>Sección</th>
+          <th>Periodo</th>
+          <th>Estado</th>
+          <th>Detalle</th>
+          <th *appHasRole="'ADMIN'">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of courses | courseFilter:searchTerm">
+          <td><strong>#{{ c.idCurso }}</strong></td>
+          <td>
+            <div><strong>{{ c.nombre }}</strong></div>
+            <small class="muted">{{ c.descripcion }}</small>
+          </td>
+          <td>{{ c.seccion.nombreSeccion }}</td>
+          <td>{{ c.seccion.periodoAcademico }}</td>
+          <td>
+            <span class="badge" [ngClass]="c.estado ? 'badge-activo' : 'badge-inactivo'">
+              {{ c.estado ? 'ACTIVO' : 'INACTIVO' }}
+            </span>
+          </td>
+          <td>
+            <a class="btn btn-secondary btn-sm" [routerLink]="['/dashboard', 'cursos', c.idCurso]">
+              Ver detalle
+            </a>
+          </td>
+          <td *appHasRole="'ADMIN'" class="actions-cell">
+            <button class="btn btn-secondary btn-sm" (click)="onEdit(c)">Editar</button>
+            <button class="btn btn-danger btn-sm" (click)="onDelete(c.idCurso!)">Eliminar</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,48 @@
+<div class="page-header">
+  <a routerLink="/dashboard/cursos" class="back-link" aria-label="Volver al listado de cursos">
+    ← Volver a cursos
+  </a>
+  <h2>Detalle del Curso</h2>
+  <p>Información académica y sección asignada.</p>
+</div>
+
+<div *ngIf="loading" class="card" role="status" aria-live="polite">
+  Cargando información del curso...
+</div>
+
+<div *ngIf="!loading && errorMessage" class="alert-error" role="alert">
+  {{ errorMessage }}
+</div>
+
+<section *ngIf="!loading && course as currentCourse" class="card detail-card" aria-labelledby="course-name">
+  <div class="detail-heading">
+    <div>
+      <span class="course-id">Curso #{{ currentCourse.idCurso }}</span>
+      <h3 id="course-name">{{ currentCourse.nombre }}</h3>
+    </div>
+    <span class="badge" [ngClass]="currentCourse.estado ? 'badge-activo' : 'badge-inactivo'">
+      {{ currentCourse.estado ? 'ACTIVO' : 'INACTIVO' }}
+    </span>
+  </div>
+
+  <p class="description">{{ currentCourse.descripcion || 'Sin descripción registrada.' }}</p>
+
+  <dl class="detail-grid">
+    <div>
+      <dt>Sección</dt>
+      <dd>{{ currentCourse.seccion?.nombreSeccion || 'No asignada' }}</dd>
+    </div>
+    <div>
+      <dt>Periodo académico</dt>
+      <dd>{{ currentCourse.seccion?.periodoAcademico || 'No asignado' }}</dd>
+    </div>
+    <div>
+      <dt>Capacidad máxima</dt>
+      <dd>{{ currentCourse.seccion?.capacidadMaxima ?? 'No definida' }}</dd>
+    </div>
+    <div *ngIf="currentCourse.fechaCreacion">
+      <dt>Fecha de creación</dt>
+      <dd>{{ currentCourse.fechaCreacion | date:'dd/MM/yyyy' }}</dd>
+    </div>
+  </dl>
+</section>

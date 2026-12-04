@@ -1,0 +1,57 @@
+.page-header {
+  margin-bottom: 18px;
+}
+
+.page-header h2 {
+  margin: 0;
+}
+
+.page-header p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+}
+
+.phones-section {
+  margin-top: 16px;
+}
+
+.phones-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.phones-header label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.phones-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.phone-item {
+  display: flex;
+  gap: 6px;
+}
+
+.phone-item input {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  width: 150px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.actions-cell {
+  display: flex;
+  gap: 6px;
+}
