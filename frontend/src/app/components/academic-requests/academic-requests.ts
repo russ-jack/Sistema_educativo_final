@@ -376,9 +376,12 @@ export class AcademicRequests implements OnInit {
     this.academicRequestService.createSolicitud(payload).subscribe({
       next: () => {
         this.submittingSolicitud = false;
-        this.feedbackMessage = payload.tipo === 'CAMBIO_HORARIO'
-          ? 'Solicitud de cambio de horario enviada correctamente.'
-          : 'Solicitud de rectificación enviada correctamente.';
+        const mensajes: Record<TipoSolicitud, string> = {
+          CAMBIO_HORARIO: 'Solicitud de cambio de horario enviada correctamente.',
+          RECTIFICACION_CURSO: 'Solicitud de rectificación enviada correctamente.',
+          MATRICULA: 'Solicitud de matrícula enviada correctamente.'
+        };
+        this.feedbackMessage = mensajes[payload.tipo];
         this.resetSolicitudForm(payload.tipo);
         this.loadSolicitudes();
       },
@@ -444,11 +447,17 @@ export class AcademicRequests implements OnInit {
   canReview(solicitud: Solicitud): boolean {
     if (solicitud.estado !== 'PENDIENTE') return false;
     if (this.role === 'ADMIN') return true;
-    return this.role === 'DOCENTE' && solicitud.tipo === 'RECTIFICACION_CURSO';
+    return this.role === 'DOCENTE'
+      && (solicitud.tipo === 'RECTIFICACION_CURSO' || solicitud.tipo === 'MATRICULA');
   }
 
   tipoLabel(tipo: TipoSolicitud): string {
-    return tipo === 'CAMBIO_HORARIO' ? 'Cambio de horario' : 'Rectificación de curso';
+    const labels: Record<TipoSolicitud, string> = {
+      CAMBIO_HORARIO: 'Cambio de horario',
+      RECTIFICACION_CURSO: 'Rectificación de curso',
+      MATRICULA: 'Solicitud de matrícula'
+    };
+    return labels[tipo] ?? tipo;
   }
 
   estadoLabel(estado: EstadoSolicitud): string {
@@ -470,6 +479,9 @@ export class AcademicRequests implements OnInit {
   }
 
   cursoOrigen(solicitud: Solicitud): string {
+    if (solicitud.tipo === 'MATRICULA' && solicitud.seccion) {
+      return `Sección ${solicitud.seccion.nombreSeccion} · ${solicitud.seccion.periodoAcademico}`;
+    }
     if (solicitud.curso?.nombre) return solicitud.curso.nombre;
     if (solicitud.matricula?.seccion) {
       const seccion = solicitud.matricula.seccion;

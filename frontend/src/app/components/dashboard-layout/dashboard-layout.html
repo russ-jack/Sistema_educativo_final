@@ -15,6 +15,12 @@
       <a routerLink="/dashboard/cursos" routerLinkActive="active">
         Cursos y Secciones
       </a>
+      <a *appHasRole="'ALUMNO'" routerLink="/dashboard/oferta" routerLinkActive="active">
+        Oferta Académica
+      </a>
+      <a *appHasRole="'DOCENTE'" routerLink="/dashboard/mi-clase" routerLinkActive="active">
+        Mi Clase
+      </a>
       <a routerLink="/dashboard/inscripciones" routerLinkActive="active">
         {{ authService.getUserRole() === 'ALUMNO' ? 'Mis Notas y Matrícula' : 'Notas (Max. 3) y Matrículas' }}
       </a>

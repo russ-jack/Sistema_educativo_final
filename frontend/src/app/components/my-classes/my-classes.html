@@ -1,0 +1,157 @@
+<div class="page-header">
+  <span class="eyebrow">Docente</span>
+  <h2>Mi Clase</h2>
+  <p>Revisa las secciones que tienes asignadas, los alumnos matriculados y las solicitudes de matrícula pendientes.</p>
+</div>
+
+<div *ngIf="feedbackMessage" class="alert-success" role="status" aria-live="polite">{{ feedbackMessage }}</div>
+<div *ngIf="errorMessage" class="alert-error" role="alert">{{ errorMessage }}</div>
+
+<div *ngIf="loading" class="card loading-state" role="status" aria-live="polite">
+  Cargando tus clases...
+</div>
+
+<ng-container *ngIf="!loading && data as resumen">
+  <section class="stats-grid" aria-label="Resumen de tus clases">
+    <article class="stat-card">
+      <span class="stat-label">Secciones</span>
+      <strong>{{ resumen.totalClases }}</strong>
+      <small>Cursos que tienes asignados</small>
+    </article>
+    <article class="stat-card">
+      <span class="stat-label">Alumnos</span>
+      <strong>{{ resumen.totalAlumnos }}</strong>
+      <small>Estudiantes matriculados</small>
+    </article>
+    <article class="stat-card" [class.stat-alert]="resumen.totalPendientes > 0">
+      <span class="stat-label">Solicitudes</span>
+      <strong>{{ resumen.totalPendientes }}</strong>
+      <small>Pendientes de revisión</small>
+    </article>
+  </section>
+
+  <div *ngIf="resumen.clases.length === 0" class="card empty-state">
+    No tienes cursos activos asignados. Pide al administrador que te asigne un curso para ver tu clase.
+  </div>
+
+  <section class="class-card card" *ngFor="let clase of resumen.clases" [attr.aria-labelledby]="'clase-' + clase.idSeccion">
+    <header class="class-head">
+      <div>
+        <span class="section-kicker">{{ clase.periodoAcademico }}</span>
+        <h3 [id]="'clase-' + clase.idSeccion">{{ clase.nombreSeccion }}</h3>
+        <p class="class-meta">{{ clase.matriculados }} de {{ clase.capacidadMaxima }} alumnos matriculados</p>
+      </div>
+      <span class="badge badge-activo">{{ clase.matriculados }} alumnos</span>
+    </header>
+
+    <div class="course-strip">
+      <article class="course-chip" *ngFor="let curso of clase.cursos">
+        <strong>{{ curso.nombre }}</strong>
+        <div class="schedule-list">
+          <span class="schedule-chip" *ngFor="let horario of curso.horarios">{{ horarioLabel(horario) }}</span>
+          <span class="muted" *ngIf="curso.horarios.length === 0">Sin horario registrado</span>
+        </div>
+      </article>
+    </div>
+
+    <div class="class-columns">
+      <section class="roster" aria-labelledby="roster-title-{{ clase.idSeccion }}">
+        <div class="panel-heading">
+          <h4 id="roster-title-{{ clase.idSeccion }}">Alumnos en tu clase</h4>
+          <span class="panel-count">{{ clase.alumnos.length }}</span>
+        </div>
+        <div class="table-wrapper" *ngIf="clase.alumnos.length > 0; else sinAlumnos">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Alumno</th>
+                <th>DNI</th>
+                <th>Email</th>
+                <th>Matrícula</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let alumno of clase.alumnos; let i = index">
+                <td>{{ i + 1 }}</td>
+                <td><strong>{{ alumno.nombre }} {{ alumno.apellido }}</strong></td>
+                <td>{{ alumno.dni }}</td>
+                <td>{{ alumno.email }}</td>
+                <td>{{ alumno.fechaMatricula | date:'dd/MM/yyyy' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #sinAlumnos>
+          <p class="empty-state small">Aún no hay alumnos matriculados en esta sección.</p>
+        </ng-template>
+      </section>
+
+      <section class="pending" aria-labelledby="pending-title-{{ clase.idSeccion }}">
+        <div class="panel-heading">
+          <h4 id="pending-title-{{ clase.idSeccion }}">Solicitudes de matrícula</h4>
+          <span class="panel-count" [class.panel-count-alert]="clase.solicitudesPendientes.length > 0">
+            {{ clase.solicitudesPendientes.length }}
+          </span>
+        </div>
+
+        <div *ngIf="clase.solicitudesPendientes.length === 0" class="empty-state small">
+          No hay solicitudes pendientes para esta sección.
+        </div>
+
+        <article class="request-item" *ngFor="let solicitud of clase.solicitudesPendientes">
+          <div class="request-head">
+            <div>
+              <strong>{{ nombreAlumno(solicitud) }}</strong>
+              <small>DNI {{ solicitud.solicitante.dni }} · {{ solicitud.solicitante.email }}</small>
+            </div>
+            <span class="badge badge-pendiente">Pendiente</span>
+          </div>
+          <p class="request-reason">{{ solicitud.motivo }}</p>
+          <small class="request-date">Enviada el {{ solicitud.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</small>
+          <div class="request-actions">
+            <button type="button" class="btn btn-primary btn-sm" (click)="abrirRevision(clase, solicitud, 'APROBADA')">Aprobar</button>
+            <button type="button" class="btn btn-danger btn-sm" (click)="abrirRevision(clase, solicitud, 'RECHAZADA')">Rechazar</button>
+          </div>
+        </article>
+      </section>
+    </div>
+  </section>
+
+  <section class="card review-panel" *ngIf="seleccion as revision" aria-labelledby="revision-title">
+    <div class="section-heading">
+      <div>
+        <span class="section-kicker">Revisión de matrícula</span>
+        <h3 id="revision-title">
+          {{ revision.decision === 'APROBADA' ? 'Aprobar' : 'Rechazar' }} la solicitud de {{ nombreAlumno(revision.solicitud) }}
+        </h3>
+      </div>
+      <span class="badge" [ngClass]="revision.decision === 'APROBADA' ? 'badge-activo' : 'badge-inactivo'">
+        {{ revision.decision === 'APROBADA' ? 'Aprobación' : 'Rechazo' }}
+      </span>
+    </div>
+    <p class="section-description">
+      Sección {{ revision.clase.nombreSeccion }} · {{ revision.clase.periodoAcademico }}.
+      {{ revision.decision === 'APROBADA' ? 'El alumno será matriculado al confirmar.' : 'El alumno verá tu comentario en su historial.' }}
+    </p>
+    <form [formGroup]="revisionForm" (ngSubmit)="confirmarRevision()">
+      <div class="form-group">
+        <label for="review-comment">Comentario de revisión</label>
+        <textarea id="review-comment" formControlName="comentarioRevision" rows="3" maxlength="1000" required [disabled]="submitting"></textarea>
+        <small class="error-text" *ngIf="revisionForm.get('comentarioRevision')?.touched && revisionForm.get('comentarioRevision')?.invalid">
+          Escribe un comentario para completar la revisión.
+        </small>
+      </div>
+      <div class="form-actions">
+        <button
+          type="submit"
+          class="btn"
+          [ngClass]="revision.decision === 'RECHAZADA' ? 'btn-danger' : 'btn-primary'"
+          [disabled]="revisionForm.invalid || submitting">
+          {{ submitting ? 'Guardando...' : (revision.decision === 'APROBADA' ? 'Confirmar aprobación' : 'Confirmar rechazo') }}
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="cancelarRevision()" [disabled]="submitting">Cancelar</button>
+      </div>
+    </form>
+  </section>
+</ng-container>

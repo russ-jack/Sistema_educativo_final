@@ -44,6 +44,18 @@ export class DashboardPage {
     await expect(this.page).toHaveURL(/\/dashboard\/solicitudes$/);
   }
 
+  async goToOffer(): Promise<void> {
+    await this.page.getByRole('link', { name: 'Oferta Académica', exact: true }).click();
+    await expect(this.page).toHaveURL(/\/dashboard\/oferta$/);
+    await expect(this.page.getByRole('heading', { name: 'Oferta Académica', exact: true })).toBeVisible();
+  }
+
+  async goToMyClasses(): Promise<void> {
+    await this.page.getByRole('link', { name: 'Mi Clase', exact: true }).click();
+    await expect(this.page).toHaveURL(/\/dashboard\/mi-clase$/);
+    await expect(this.page.getByRole('heading', { name: 'Mi Clase', exact: true })).toBeVisible();
+  }
+
   async logout(): Promise<void> {
     await this.page.getByRole('button', { name: 'Cerrar Sesión' }).click();
     await expect(this.page).toHaveURL(/\/login$/);
@@ -162,8 +174,11 @@ export class EnrollmentPage {
 }
 
 export async function capture(page: Page, testInfo: TestInfo, fileName: string): Promise<void> {
+  // Espera a que terminen las transiciones de ruta para que la evidencia no
+  // muestre la vista anterior superpuesta, y congela las animaciones CSS.
+  await page.waitForTimeout(800);
   const path = `../evidencias/playwright/${fileName}.png`;
-  await page.screenshot({ path, fullPage: true });
+  await page.screenshot({ path, fullPage: true, animations: 'disabled' });
   await testInfo.attach(fileName, { path, contentType: 'image/png' });
 }
 

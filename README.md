@@ -25,7 +25,9 @@ Aplicación web SPA desarrollada con **Angular 22**, **Spring Boot 4** y **MySQL
 ### Ampliación (2)
 
 10. `horario_curso` (`id_curso`, `dia_semana`, `hora_inicio`, `hora_fin`, `aula`, `estado`)
-11. `solicitud` (`tipo`, `estado`, `id_solicitante`, `id_matricula`, `id_curso_destino`, `id_horario`, `motivo`, `comentario_revision`, `id_revisor`, `fecha_solicitud`, `fecha_revision`)
+11. `solicitud` (`tipo`, `estado`, `id_solicitante`, `id_seccion`, `id_matricula`, `id_curso_destino`, `id_horario`, `motivo`, `comentario_revision`, `id_revisor`, `fecha_creacion`, `fecha_revision`)
+
+Los tipos de solicitud son `MATRICULA`, `CAMBIO_HORARIO` y `RECTIFICACION_CURSO`.
 
 El diagrama ER está en [`database/diagrama_er_bd_final.png`](database/diagrama_er_bd_final.png).
 
@@ -35,6 +37,9 @@ El diagrama ER está en [`database/diagrama_er_bd_final.png`](database/diagrama_
 
 - **Notas:** máximo 3 evaluaciones por alumno y curso, calificación de 0 a 20 y promedio ponderado. Los triggers de MySQL también bloquean la cuarta nota.
 - **Matrículas:** mínimo 1 y máximo 5 activas por periodo. La quinta devuelve una advertencia y la sexta se rechaza. Se valida capacidad, duplicados y choque de horarios.
+- **Oferta académica:** el ALUMNO consulta secciones, cursos, docentes, horarios y cupos, y envía su solicitud de matrícula (`solicitud` tipo `MATRICULA`).
+- **Aprobación docente:** el DOCENTE revisa la solicitud en **Mi Clase**; al aprobarla se crea la matrícula de forma transaccional y el alumno aparece en su lista de clase. El ADMIN puede supervisar todas las solicitudes.
+- **Registro público:** cualquier persona puede crear una cuenta de **ALUMNO** desde `/registro`. Las cuentas de DOCENTE y ADMIN solo las crea el administrador.
 - **Horarios:** el ADMIN los administra; el DOCENTE solicita cambios y el ADMIN los aprueba. Se validan choques por sección, docente, aula y alumno.
 - **Rectificaciones:** el ALUMNO las solicita, el DOCENTE asignado las revisa y el ADMIN las supervisa. Se conserva el historial completo.
 
@@ -56,7 +61,10 @@ Si la base ya existe con las 9 tablas originales, aplica solo la migración no d
 
 ```bash
 mysql -u root -p bd_final < database/bd_final_upgrade_horarios_solicitudes.sql
+mysql -u root -p bd_final < database/bd_final_upgrade_matricula.sql
 ```
+
+La segunda migración añade `solicitud.id_seccion` y habilita el tipo `MATRICULA`. Ambas son idempotentes.
 
 ### 2. Backend (Spring Boot API — Puerto `9090`)
 
@@ -86,13 +94,13 @@ Abrir `http://localhost:4200`.
 ## Pruebas
 
 ```powershell
-# Backend (20 pruebas)
+# Backend (27 pruebas)
 cd backend; .\mvnw.cmd test
 
-# Frontend unitarias (36 pruebas)
+# Frontend unitarias (48 pruebas)
 cd frontend; npm test -- --watch=false
 
-# E2E con navegador visible (11 escenarios)
+# E2E con navegador visible (14 escenarios, 23 capturas)
 cd frontend; npx playwright test --headed
 ```
 
@@ -105,9 +113,11 @@ Las evidencias se guardan en [`evidencias/playwright/`](evidencias/playwright/).
 | Rol | DNI (Usuario) | Contraseña | Permisos |
 | :--- | :--- | :--- | :--- |
 | **ADMIN** | `00000000` | `admin123` | C/R/A/E en Usuarios, Roles, Cursos, Secciones, Asignaciones, Matrículas, Horarios, Notas, Solicitudes y Reportes |
-| **DOCENTE** | `11111111` | `profe123` | Consultar Cursos y Alumnos; C/R/A/E en Notas (máx. 3 + promedio); revisar solicitudes de sus secciones; Reportes |
-| **ALUMNO** | `22222222` | `est123` | Consultar Cursos matriculados, Calificaciones, Horarios y solicitar rectificaciones |
+| **DOCENTE** | `11111111` | `profe123` | Consultar Cursos y Alumnos; C/R/A/E en Notas (máx. 3 + promedio) de sus cursos asignados; **Mi Clase** con su lista de alumnos y aprobación de matrículas; revisar solicitudes de sus secciones; Reportes |
+| **ALUMNO** | `22222222` | `est123` | Consultar Cursos matriculados, Calificaciones y Horarios; **Oferta Académica** con solicitud de matrícula; solicitar rectificaciones |
 | **ALUMNO** | `74859612` | `est123` | Igual que el perfil ALUMNO |
+
+También puedes crear tu propia cuenta de alumno desde **"Crear cuenta de alumno"** en la pantalla de login (`/registro`).
 
 ---
 

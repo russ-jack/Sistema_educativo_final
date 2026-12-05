@@ -2,7 +2,7 @@
   <span class="eyebrow">Gestión académica</span>
   <h2>Horarios y Solicitudes</h2>
   <p *ngIf="role === 'ADMIN'">Administra horarios y revisa todas las solicitudes académicas.</p>
-  <p *ngIf="role === 'DOCENTE'">Solicita cambios para tus cursos asignados y revisa las rectificaciones que te corresponden.</p>
+  <p *ngIf="role === 'DOCENTE'">Solicita cambios para tus cursos asignados y revisa las rectificaciones y solicitudes de matrícula que te corresponden.</p>
   <p *ngIf="role === 'ALUMNO'">Consulta tus horarios, solicita una rectificación y sigue el estado de tu solicitud.</p>
 </div>
 
@@ -207,7 +207,7 @@
       <h3 id="requests-title">{{ role === 'ALUMNO' ? 'Historial de mis solicitudes' : 'Solicitudes académicas' }}</h3>
     </div>
   </div>
-  <p *ngIf="role === 'DOCENTE'" class="section-description">Solo puedes revisar rectificaciones pendientes de los cursos que tienes asignados.</p>
+  <p *ngIf="role === 'DOCENTE'" class="section-description">Solo puedes revisar rectificaciones y solicitudes de matrícula pendientes de las secciones que tienes asignadas.</p>
   <div *ngIf="loadingSolicitudes" class="loading-state" role="status" aria-live="polite">Cargando solicitudes...</div>
   <div *ngIf="!loadingSolicitudes" class="table-wrapper">
     <table class="requests-table">

@@ -176,7 +176,23 @@ public class AcademicoController {
 
     // --- MATRÍCULAS (ALUMNO <-> SECCIÓN) ---
     @GetMapping("/matriculas")
-    public List<Matricula> getMatriculas() { return matriculaRepository.findAll(); }
+    public List<Matricula> getMatriculas(Authentication authentication) {
+        if (securityService.isAdmin(authentication)) return matriculaRepository.findAll();
+        if (!securityService.isDocente(authentication)) return List.of();
+
+        return securityService.currentDocente(authentication)
+                .map(docente -> {
+                    List<Integer> idsSecciones = asignacionRepository.findByDocenteIdDocente(docente.getIdDocente())
+                            .stream()
+                            .filter(asignacion -> Boolean.TRUE.equals(asignacion.getEstado()))
+                            .map(asignacion -> asignacion.getCurso().getSeccion().getIdSeccion())
+                            .distinct()
+                            .toList();
+                    if (idsSecciones.isEmpty()) return List.<Matricula>of();
+                    return matriculaRepository.findBySeccionIdSeccionIn(idsSecciones);
+                })
+                .orElse(List.of());
+    }
 
     @GetMapping("/matriculas/alumno/{idAlumno}")
     public ResponseEntity<?> getMatriculasByAlumno(@PathVariable Integer idAlumno,

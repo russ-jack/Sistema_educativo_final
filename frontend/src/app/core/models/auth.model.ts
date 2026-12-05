@@ -5,6 +5,14 @@ export interface LoginRequest {
   contrasena: string;
 }
 
+export interface RegistroRequest {
+  dni: string;
+  nombre: string;
+  apellido: string;
+  email: string;
+  contrasena: string;
+}
+
 export interface AuthResponse {
   token: string;
   idUsuario: number;

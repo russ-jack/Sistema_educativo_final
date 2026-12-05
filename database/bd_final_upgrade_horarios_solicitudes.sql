@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS solicitud (
     id_curso INT,
     id_curso_destino INT,
     id_matricula INT,
+    id_seccion INT,
     id_horario INT,
     dia_semana VARCHAR(10),
     hora_inicio TIME,
@@ -39,9 +40,10 @@ CREATE TABLE IF NOT EXISTS solicitud (
     CONSTRAINT fk_solicitud_curso FOREIGN KEY (id_curso) REFERENCES curso(id_curso) ON DELETE SET NULL,
     CONSTRAINT fk_solicitud_curso_destino FOREIGN KEY (id_curso_destino) REFERENCES curso(id_curso) ON DELETE SET NULL,
     CONSTRAINT fk_solicitud_matricula FOREIGN KEY (id_matricula) REFERENCES matricula(id_matricula) ON DELETE SET NULL,
+    CONSTRAINT fk_solicitud_seccion FOREIGN KEY (id_seccion) REFERENCES seccion(id_seccion) ON DELETE SET NULL,
     CONSTRAINT fk_solicitud_horario FOREIGN KEY (id_horario) REFERENCES horario_curso(id_horario) ON DELETE SET NULL,
     CONSTRAINT fk_solicitud_revisor FOREIGN KEY (id_revisor) REFERENCES usuario(id_usuario),
-    CONSTRAINT chk_solicitud_tipo CHECK (tipo IN ('CAMBIO_HORARIO','RECTIFICACION_CURSO')),
+    CONSTRAINT chk_solicitud_tipo CHECK (tipo IN ('CAMBIO_HORARIO','RECTIFICACION_CURSO','MATRICULA')),
     CONSTRAINT chk_solicitud_estado CHECK (estado IN ('PENDIENTE','APROBADA','RECHAZADA'))
 ) ENGINE=InnoDB;
 

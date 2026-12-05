@@ -2,7 +2,7 @@ import { Injectable, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
-import { AuthResponse, JwtPayload, LoginRequest, RolNombre } from '../models/auth.model';
+import { AuthResponse, JwtPayload, LoginRequest, RegistroRequest, RolNombre } from '../models/auth.model';
 
 @Injectable({
   providedIn: 'root'
@@ -17,15 +17,22 @@ export class AuthService {
 
   login(credentials: LoginRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/login`, credentials).pipe(
-      tap((res: AuthResponse) => {
-        if (isPlatformBrowser(this.platformId)) {
-          sessionStorage.setItem(this.tokenKey, res.token);
-          sessionStorage.setItem(
-            this.sessionMetaKey,
-            JSON.stringify({ idDocente: res.idDocente ?? null, idAlumno: res.idAlumno ?? null })
-          );
-        }
-      })
+      tap((res: AuthResponse) => this.saveSession(res))
+    );
+  }
+
+  register(request: RegistroRequest): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/registro`, request).pipe(
+      tap((res: AuthResponse) => this.saveSession(res))
+    );
+  }
+
+  private saveSession(res: AuthResponse): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    sessionStorage.setItem(this.tokenKey, res.token);
+    sessionStorage.setItem(
+      this.sessionMetaKey,
+      JSON.stringify({ idDocente: res.idDocente ?? null, idAlumno: res.idAlumno ?? null })
     );
   }
 

@@ -6,7 +6,7 @@
 <div *ngIf="feedbackMessage" class="alert-success">{{ feedbackMessage }}</div>
 <div *ngIf="errorMessage" class="alert-error">{{ errorMessage }}</div>
 
-<div class="card" style="margin-bottom: 22px;">
+<div #formCard class="card edit-anchor" style="margin-bottom: 22px;">
   <h3>{{ editingUserId ? 'Editar Usuario' : 'Registrar Nuevo Usuario' }}</h3>
   <form [formGroup]="userForm" (ngSubmit)="onSubmit()">
     <div class="form-grid">

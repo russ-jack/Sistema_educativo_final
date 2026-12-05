@@ -113,6 +113,39 @@
   padding: 11px;
 }
 
+.register-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--primary-light);
+  border-radius: var(--radius-sm);
+  background: #f0fdfa;
+  text-align: center;
+}
+
+.register-box span {
+  color: var(--text);
+  font-size: 0.86rem;
+}
+
+.register-box small {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.register-link {
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.register-link:hover {
+  text-decoration: underline;
+}
+
 .demo-box {
   margin-top: 24px;
   padding-top: 18px;

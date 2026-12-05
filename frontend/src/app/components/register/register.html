@@ -1,0 +1,65 @@
+<div class="login-page register-page">
+  <div class="login-card register-card card">
+    <div class="login-header">
+      <div class="brand-badge">IDAT</div>
+      <h2>Crear cuenta de alumno</h2>
+      <p>Regístrate para consultar la oferta académica y solicitar tu matrícula.</p>
+    </div>
+
+    <div *ngIf="errorMessage" class="alert-error" role="alert">{{ errorMessage }}</div>
+
+    <form [formGroup]="registroForm" (ngSubmit)="onSubmit()">
+      <div class="register-grid">
+        <div class="form-group">
+          <label for="reg-dni">DNI</label>
+          <input id="reg-dni" type="text" formControlName="dni" placeholder="8 dígitos" maxlength="8" inputmode="numeric" autocomplete="username" />
+          <span class="error-text" *ngIf="hasError('dni', 'required')">El DNI es obligatorio.</span>
+          <span class="error-text" *ngIf="hasError('dni', 'pattern')">Debe contener exactamente 8 dígitos numéricos.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-email">Correo electrónico</label>
+          <input id="reg-email" type="email" formControlName="email" placeholder="tu.correo@idat.edu.pe" autocomplete="email" />
+          <span class="error-text" *ngIf="hasError('email', 'required')">El correo es obligatorio.</span>
+          <span class="error-text" *ngIf="hasError('email', 'email')">Ingresa un correo válido.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-nombre">Nombres</label>
+          <input id="reg-nombre" type="text" formControlName="nombre" placeholder="Tus nombres" autocomplete="given-name" />
+          <span class="error-text" *ngIf="hasError('nombre', 'required')">El nombre es obligatorio.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-apellido">Apellidos</label>
+          <input id="reg-apellido" type="text" formControlName="apellido" placeholder="Tus apellidos" autocomplete="family-name" />
+          <span class="error-text" *ngIf="hasError('apellido', 'required')">El apellido es obligatorio.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-contrasena">Contraseña</label>
+          <input id="reg-contrasena" type="password" formControlName="contrasena" placeholder="Mínimo 6 caracteres" autocomplete="new-password" />
+          <span class="error-text" *ngIf="hasError('contrasena', 'required')">La contraseña es obligatoria.</span>
+          <span class="error-text" *ngIf="hasError('contrasena', 'minlength')">Usa al menos 6 caracteres.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-confirmar">Confirmar contraseña</label>
+          <input id="reg-confirmar" type="password" formControlName="confirmarContrasena" placeholder="Repite la contraseña" autocomplete="new-password" />
+          <span class="error-text" *ngIf="hasError('confirmarContrasena', 'required')">Confirma tu contraseña.</span>
+          <span class="error-text" *ngIf="passwordsMismatch">Las contraseñas no coinciden.</span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary full-width" [disabled]="registroForm.invalid || loading">
+        {{ loading ? 'Creando tu cuenta...' : 'Registrarme como alumno' }}
+      </button>
+    </form>
+
+    <div class="demo-box">
+      <small>¿Ya tienes una cuenta?</small>
+      <a routerLink="/login" class="register-link">Volver a iniciar sesión</a>
+      <small class="role-note-text">Las cuentas de docente y administrador las crea el administrador del sistema.</small>
+    </div>
+  </div>
+</div>

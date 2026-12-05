@@ -12,11 +12,13 @@ import org.springframework.transaction.annotation.Transactional;
 import pe.idat.model.Alumno;
 import pe.idat.model.Curso;
 import pe.idat.model.Docente;
+import pe.idat.model.Seccion;
 import pe.idat.model.Usuario;
 import pe.idat.repository.AlumnoRepository;
 import pe.idat.repository.CursoRepository;
 import pe.idat.repository.DocenteRepository;
 import pe.idat.repository.NotaCursoRepository;
+import pe.idat.repository.SeccionRepository;
 import pe.idat.repository.UsuarioRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -50,6 +52,9 @@ class AcademicoIntegrationTests {
 
     @Autowired
     private NotaCursoRepository notaCursoRepository;
+
+    @Autowired
+    private SeccionRepository seccionRepository;
 
     @Test
     void loginEmiteJwtYPermiteConsultarCursos() throws Exception {
@@ -89,7 +94,19 @@ class AcademicoIntegrationTests {
     @Test
     void docenteNoPuedeCalificarUnCursoNoAsignado() throws Exception {
         String token = login("11111111", "profe123");
-        Curso cursoNoAsignado = curso("Base de Datos Avanzadas");
+        Seccion seccion = new Seccion();
+        seccion.setNombreSeccion("Sección sin docente");
+        seccion.setPeriodoAcademico("2026-II");
+        seccion.setCapacidadMaxima(20);
+        seccion.setEstado(true);
+        seccion = seccionRepository.save(seccion);
+
+        Curso cursoNoAsignado = new Curso();
+        cursoNoAsignado.setSeccion(seccion);
+        cursoNoAsignado.setNombre("Curso sin docente asignado");
+        cursoNoAsignado.setDescripcion("Curso de prueba para validar permisos por asignación.");
+        cursoNoAsignado.setEstado(true);
+        cursoNoAsignado = cursoRepository.save(cursoNoAsignado);
         Alumno alumno = alumno("rtapia@idat.edu.pe");
 
         mockMvc.perform(post("/api/notas")

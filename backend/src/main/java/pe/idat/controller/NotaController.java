@@ -8,6 +8,7 @@ import pe.idat.model.Alumno;
 import pe.idat.model.Curso;
 import pe.idat.model.NotaCurso;
 import pe.idat.repository.AlumnoRepository;
+import pe.idat.repository.AsignacionCursoRepository;
 import pe.idat.repository.CursoRepository;
 import pe.idat.repository.MatriculaRepository;
 import pe.idat.repository.NotaCursoRepository;
@@ -32,23 +33,40 @@ public class NotaController {
     private final CursoRepository cursoRepository;
     private final AlumnoRepository alumnoRepository;
     private final MatriculaRepository matriculaRepository;
+    private final AsignacionCursoRepository asignacionRepository;
     private final AcademicSecurityService securityService;
 
     public NotaController(NotaCursoRepository notaCursoRepository,
                           CursoRepository cursoRepository,
                           AlumnoRepository alumnoRepository,
                           MatriculaRepository matriculaRepository,
+                          AsignacionCursoRepository asignacionRepository,
                           AcademicSecurityService securityService) {
         this.notaCursoRepository = notaCursoRepository;
         this.cursoRepository = cursoRepository;
         this.alumnoRepository = alumnoRepository;
         this.matriculaRepository = matriculaRepository;
+        this.asignacionRepository = asignacionRepository;
         this.securityService = securityService;
     }
 
     @GetMapping
-    public List<NotaCurso> getAll() {
-        return notaCursoRepository.findAll();
+    public List<NotaCurso> getAll(Authentication authentication) {
+        if (securityService.isAdmin(authentication)) return notaCursoRepository.findAll();
+        if (!securityService.isDocente(authentication)) return List.of();
+
+        return securityService.currentDocente(authentication)
+                .map(docente -> {
+                    List<Integer> idsCursos = asignacionRepository.findByDocenteIdDocente(docente.getIdDocente())
+                            .stream()
+                            .filter(asignacion -> Boolean.TRUE.equals(asignacion.getEstado()))
+                            .map(asignacion -> asignacion.getCurso().getIdCurso())
+                            .distinct()
+                            .toList();
+                    if (idsCursos.isEmpty()) return List.<NotaCurso>of();
+                    return notaCursoRepository.findByCursoIdCursoIn(idsCursos);
+                })
+                .orElse(List.of());
     }
 
     @GetMapping("/alumno/{idAlumno}")

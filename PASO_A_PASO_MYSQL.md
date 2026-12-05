@@ -41,7 +41,12 @@ No es necesario compartir la contraseña de `root`. Esta cuenta local es exclusi
    - `horario_curso`
    - `solicitud`
 
-Si ya tenías las 9 tablas originales, aplica solo la migración no destructiva `database/bd_final_upgrade_horarios_solicitudes.sql`.
+Si ya tenías las 9 tablas originales, aplica solo las migraciones no destructivas, en este orden:
+
+1. `database/bd_final_upgrade_horarios_solicitudes.sql` (crea `horario_curso` y `solicitud`).
+2. `database/bd_final_upgrade_matricula.sql` (añade `solicitud.id_seccion`, su llave foránea y el tipo `MATRICULA`).
+
+Ambas son idempotentes: puedes ejecutarlas más de una vez sin perder datos.
 
 ## 4. Configuración del backend
 

@@ -151,6 +151,28 @@ textarea:focus-visible {
 .badge-activo { background: #e6f7ed; border-color: #cceeda; color: #187849; }
 .badge-inactivo { background: #fdebec; border-color: #f8d5d8; color: #a92d37; }
 
+.edit-anchor {
+  scroll-margin-top: 84px;
+}
+
+.editing-highlight {
+  animation: editing-pulse 1.7s var(--ease-out);
+}
+
+@keyframes editing-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.4); }
+  35% { box-shadow: 0 0 0 7px rgba(15, 118, 110, 0.16); }
+  100% { box-shadow: var(--shadow); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editing-highlight {
+    animation: none;
+    outline: 3px solid rgba(15, 118, 110, 0.28);
+    outline-offset: 3px;
+  }
+}
+
 .table-wrapper {
   overflow-x: auto;
   border: 1px solid var(--border);

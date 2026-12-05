@@ -82,6 +82,7 @@ public class DataInitializer implements CommandLineRunner {
 
         crearAsignacion(docente, curso1);
         crearAsignacion(docente, curso2);
+        crearAsignacion(docente, curso3);
         crearMatricula(alumno, seccion1);
         crearMatricula(alumno2, seccion1);
 

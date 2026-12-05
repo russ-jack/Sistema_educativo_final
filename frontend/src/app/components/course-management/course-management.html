@@ -7,7 +7,7 @@
 <div *ngIf="errorMessage" class="alert-error">{{ errorMessage }}</div>
 
 <!-- Formulario C/R/A/E exclusivo para ADMIN -->
-<div *appHasRole="'ADMIN'" class="card" style="margin-bottom: 22px;">
+<div #formCard *appHasRole="'ADMIN'" class="card edit-anchor" style="margin-bottom: 22px;">
   <h3>{{ editingCourseId ? 'Editar Curso' : 'Registrar Nuevo Curso' }}</h3>
   <form [formGroup]="courseForm" (ngSubmit)="onSubmit()">
     <div class="form-grid">

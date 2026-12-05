@@ -25,6 +25,20 @@ export const dashboardRoutes: Routes = [
           import('./components/course-detail/course-detail').then(m => m.CourseDetail)
       },
       {
+        path: 'oferta',
+        canActivate: [roleGuard],
+        data: { roles: ['ALUMNO'] },
+        loadComponent: () =>
+          import('./components/academic-offer/academic-offer').then(m => m.AcademicOffer)
+      },
+      {
+        path: 'mi-clase',
+        canActivate: [roleGuard],
+        data: { roles: ['DOCENTE'] },
+        loadComponent: () =>
+          import('./components/my-classes/my-classes').then(m => m.MyClasses)
+      },
+      {
         path: 'inscripciones',
         loadComponent: () =>
           import('./components/enrollment-management/enrollment-management').then(

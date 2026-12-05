@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EnrollmentService } from '../../core/services/enrollment.service';
@@ -18,6 +18,8 @@ import { HasRoleDirective } from '../../shared/directives/has-role.directive';
   styleUrls: ['./enrollment-management.css']
 })
 export class EnrollmentManagement implements OnInit {
+  @ViewChild('formCard') formCard?: ElementRef<HTMLElement>;
+
   notaForm!: FormGroup;
   notas: NotaCurso[] = [];
   matriculas: Matricula[] = [];
@@ -257,6 +259,19 @@ export class EnrollmentManagement implements OnInit {
       nombreEvaluacion: n.nombreEvaluacion,
       calificacion: n.calificacion,
       ponderacion: n.ponderacion
+    });
+    this.focusForm();
+  }
+
+  private focusForm(): void {
+    setTimeout(() => {
+      const element = this.formCard?.nativeElement;
+      if (!element) return;
+      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      element.classList.remove('editing-highlight');
+      void element.offsetWidth;
+      element.classList.add('editing-highlight');
+      setTimeout(() => element.classList.remove('editing-highlight'), 1800);
     });
   }
 

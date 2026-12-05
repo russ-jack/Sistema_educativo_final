@@ -79,7 +79,9 @@ El script principal es [`database/bd_final.sql`](database/bd_final.sql), con mot
 | # | Tabla | Propósito | Campos principales |
 | :-: | :--- | :--- | :--- |
 | 10 | `horario_curso` | Horario semanal por curso | `id_curso`, `dia_semana`, `hora_inicio`, `hora_fin`, `aula`, `estado` |
-| 11 | `solicitud` | Historial de solicitudes académicas | `tipo`, `estado`, `id_solicitante`, `id_matricula`, `id_curso_destino`, `id_horario`, `motivo`, `comentario_revision`, `id_revisor`, `fecha_solicitud`, `fecha_revision` |
+| 11 | `solicitud` | Historial de solicitudes académicas | `tipo`, `estado`, `id_solicitante`, `id_seccion`, `id_matricula`, `id_curso_destino`, `id_horario`, `motivo`, `comentario_revision`, `id_revisor`, `fecha_creacion`, `fecha_revision` |
+
+El campo `tipo` admite `MATRICULA`, `CAMBIO_HORARIO` y `RECTIFICACION_CURSO`, restringido por el `CHECK chk_solicitud_tipo`. Para las solicitudes de matrícula se añadió la columna `id_seccion` con su llave foránea `fk_solicitud_seccion`.
 
 ### 3.3 Diagrama entidad-relación
 
@@ -96,6 +98,8 @@ El script principal es [`database/bd_final.sql`](database/bd_final.sql), con mot
 
 [`database/bd_final_upgrade_horarios_solicitudes.sql`](database/bd_final_upgrade_horarios_solicitudes.sql) añade las dos tablas nuevas sin eliminar datos. Se ejecutó **dos veces consecutivas** en MySQL Workbench para comprobar que es idempotente: la segunda ejecución no produjo errores ni duplicados.
 
+[`database/bd_final_upgrade_matricula.sql`](database/bd_final_upgrade_matricula.sql) incorpora la solicitud de matrícula con aprobación docente: crea `solicitud.id_seccion` si no existe, añade `fk_solicitud_seccion` y reemplaza el `CHECK chk_solicitud_tipo` para aceptar `MATRICULA`. También se ejecutó **dos veces** con el mismo resultado correcto.
+
 ### 3.6 Validación en MySQL Workbench
 
 | Verificación | Resultado |
@@ -106,6 +110,9 @@ El script principal es [`database/bd_final.sql`](database/bd_final.sql), con mot
 | Secciones sembradas | **2** (`A`, `B` — periodo 2026-II) |
 | Backend conectado a MySQL | Correcto |
 | Login JWT contra MySQL | Correcto |
+| Columna `solicitud.id_seccion` y llave foránea | Presentes |
+| `CHECK chk_solicitud_tipo` con `MATRICULA` | Activo |
+| Asignaciones docente-curso sembradas | **3** (dos secciones con docente) |
 
 ---
 
@@ -114,6 +121,7 @@ El script principal es [`database/bd_final.sql`](database/bd_final.sql), con mot
 ### 4.1 Seguridad
 
 - **Autenticación:** `POST /api/auth/login` valida DNI y contraseña con `BCrypt`, emite un JWT HS256 con rol y expiración.
+- **Registro público:** `POST /api/auth/registro` crea únicamente cuentas de **ALUMNO** con su perfil estudiantil, en una transacción. Ignora cualquier rol enviado por el cliente, valida formato de DNI y correo, exige contraseña de 6 a 72 caracteres y responde **409** si el DNI o el correo ya existen. Las cuentas de DOCENTE y ADMIN solo las crea el administrador.
 - **Autorización:** `JwtFilter` valida la firma, la expiración y **revalida que el usuario siga activo** en cada petición.
 - **Reglas por rol:** `AcademicSecurityService` centraliza las comprobaciones de ADMIN, DOCENTE y ALUMNO; los controladores no confían en datos del cliente.
 - **Secretos fuera del repositorio:** la contraseña de MySQL (`DB_PASSWORD`) y la clave JWT (`JWT_SECRET`) se leen de variables de entorno. El script `iniciar-backend.ps1` solicita la contraseña de forma segura y genera el secreto si no existe.
@@ -123,6 +131,9 @@ El script principal es [`database/bd_final.sql`](database/bd_final.sql), con mot
 | Método | Ruta | Rol | Uso |
 | :--- | :--- | :--- | :--- |
 | POST | `/api/auth/login` | Público | Autenticación y emisión de JWT |
+| POST | `/api/auth/registro` | Público | Registro de alumnos con JWT |
+| GET | `/api/oferta-academica` | Autenticado | Secciones, cursos, docentes, horarios, cupos y estado del alumno |
+| GET | `/api/mi-clase` | DOCENTE | Clases asignadas, alumnos y solicitudes pendientes |
 | GET/POST/PUT/DELETE | `/api/users/**` | ADMIN | CRUD de usuarios y roles |
 | GET | `/api/roles` | ADMIN | Catálogo de roles |
 | GET/POST/PUT/DELETE | `/api/courses/**` | Según rol | Cursos, catálogo y detalle |
@@ -151,6 +162,16 @@ El script principal es [`database/bd_final.sql`](database/bd_final.sql), con mot
 - La **sexta** se rechaza con HTTP 400 y mensaje explicativo.
 - Validación de choque de horarios antes de matricular.
 
+**Solicitudes de matrícula con aprobación docente**
+- El ALUMNO consulta la oferta académica y solicita matrícula en una sección; se crea una `solicitud` tipo `MATRICULA` en estado `PENDIENTE`.
+- Se aplican las mismas validaciones de una matrícula directa y se impide una segunda solicitud pendiente para la misma sección.
+- El DOCENTE asignado a la sección la revisa desde **Mi Clase**; el ADMIN también puede revisarla.
+- Al aprobarla se crea la matrícula **en la misma transacción**, con bloqueo pesimista de sección y alumno para evitar duplicados concurrentes.
+- El comentario de revisión es obligatorio (no se aceptan espacios en blanco) y queda visible para el alumno.
+
+**Alcance del docente**
+- `GET /api/notas` y `GET /api/matriculas` devuelven únicamente los registros de los cursos y secciones que tiene asignados, de modo que solo pueda editar notas de sus propias clases.
+
 **Horarios**
 - Hora inicial anterior a la final.
 - Choques por sección, docente asignado, aula y otros cursos del alumno.
@@ -178,9 +199,12 @@ El script principal es [`database/bd_final.sql`](database/bd_final.sql), con mot
 | Ruta | Componente | Protección |
 | :--- | :--- | :--- |
 | `/login` | `Login` | `loginGuard` |
+| `/registro` | `Register` | `loginGuard` (registro público de alumnos) |
 | `/dashboard` | `DashboardLayout` | `authGuard` |
 | `/dashboard/cursos` | `CourseManagement` | Autenticado |
 | `/dashboard/cursos/:id` | `CourseDetail` | Autenticado (ruta parametrizada) |
+| `/dashboard/oferta` | `AcademicOffer` | `roleGuard` solo ALUMNO |
+| `/dashboard/mi-clase` | `MyClasses` | `roleGuard` solo DOCENTE |
 | `/dashboard/inscripciones` | `EnrollmentManagement` | Autenticado |
 | `/dashboard/solicitudes` | `AcademicRequests` | Autenticado |
 | `/dashboard/usuarios` | `UserManagement` | `roleGuard` solo ADMIN |
@@ -202,7 +226,7 @@ El script principal es [`database/bd_final.sql`](database/bd_final.sql), con mot
 ### 5.3 Aislamiento por rol
 
 - El ALUMNO solo ve sus propias matrículas, notas y solicitudes.
-- El DOCENTE solo revisa solicitudes de las secciones que tiene asignadas.
+- El DOCENTE solo revisa solicitudes de las secciones que tiene asignadas y solo lista notas y matrículas de esas secciones.
 - El ADMIN administra usuarios, secciones, horarios y supervisa solicitudes.
 - El menú lateral se construye según el rol y las rutas protegidas redirigen a `/acceso-denegado`.
 
@@ -215,6 +239,7 @@ Se aplicó una capa de movimiento y acabado visual coherente con un producto fin
 - Animaciones de feedback en tablas, alertas y botones.
 - `View Transitions` para navegación entre rutas.
 - Respeto de `prefers-reduced-motion` para accesibilidad.
+- Al pulsar **Editar**, el formulario se desplaza a la vista y se resalta con un pulso (`scrollIntoView` + `editing-highlight`) en notas, usuarios y cursos.
 - Indicador de estado offline y cola de sincronización.
 
 ---
@@ -228,23 +253,26 @@ Ejecutadas con `.\mvnw.cmd test` sobre H2 en memoria:
 | Suite | Pruebas | Resultado |
 | :--- | :-: | :---: |
 | `AcademicoIntegrationTests` | 14 | Aprobadas |
-| `SolicitudesIntegrationTests` | 4 | Aprobadas |
+| `SolicitudesIntegrationTests` | 7 | Aprobadas |
+| `AuthRegistroIntegrationTests` | 4 | Aprobadas |
 | `DataInitializerIntegrationTests` | 1 | Aprobada |
 | `T10AngularFinalApiV2ApplicationTests` | 1 | Aprobada |
-| **Total** | **20** | **20/20** |
+| **Total** | **27** | **27/27** |
 
-Cobertura funcional: login, roles, usuarios, cursos, secciones, asignaciones, matrículas, límite de notas, promedio, horarios, solicitudes y rectificaciones.
+Cobertura funcional: login, registro público, roles, usuarios, cursos, secciones, asignaciones, matrículas, límite de notas, promedio, horarios, solicitudes de matrícula con aprobación docente, alcance de notas del docente y rectificaciones.
 
 ### 6.2 Pruebas unitarias del frontend
 
-Ejecutadas con Karma/Jasmine:
+Ejecutadas con **Vitest** en 10 archivos de prueba:
 
 | Métrica | Resultado |
 | :--- | :---: |
-| Pruebas ejecutadas | **36** |
-| Pruebas aprobadas | **36** |
+| Pruebas ejecutadas | **48** |
+| Pruebas aprobadas | **48** |
 | Pruebas fallidas | **0** |
-| Build de producción | Correcto (3 rutas prerenderizadas) |
+| Build de producción | Correcto, sin advertencias (3 rutas prerenderizadas) |
+
+Incluyen los componentes nuevos `Register`, `AcademicOffer` y `MyClasses`: renderizado por rol, validaciones de formulario, envío de solicitudes y revisión docente.
 
 ### 6.3 Pruebas E2E con Playwright (navegador visible)
 
@@ -264,8 +292,11 @@ Ejecutadas contra **MySQL real**, backend en `9090` y frontend en `4200`, con `-
 | PF-10 | ADMIN recibe error visual al crear un horario cruzado | ADMIN | Aprobado |
 | PF-11 | DOCENTE solicita cambio de horario y ADMIN lo aprueba | DOCENTE / ADMIN | Aprobado |
 | PF-12 | ALUMNO solicita rectificación y DOCENTE la aprueba | ALUMNO / DOCENTE | Aprobado |
+| PF-13 | Registro público crea una cuenta de ALUMNO y entra a la oferta académica | Público / ALUMNO | Aprobado |
+| PF-14 | ALUMNO solicita matrícula desde la oferta y DOCENTE la acepta en Mi Clase | ALUMNO / DOCENTE | Aprobado |
+| PF-15 | DOCENTE pulsa Editar y el formulario de la nota queda visible y resaltado | DOCENTE | Aprobado |
 
-**Total: 11/11 escenarios aprobados.**
+**Total: 14/14 escenarios aprobados.** Las pruebas crean y eliminan sus propios datos temporales (cursos, usuarios, asignaciones y matrículas), por lo que no alteran los datos semilla y pueden repetirse.
 
 ### 6.4 Evidencias visuales
 
@@ -290,6 +321,12 @@ Las capturas se encuentran en `evidencias/playwright/`:
 | `15-aprobacion-cambio-horario.png` | Aprobación del cambio |
 | `16-solicitud-rectificacion.png` | Rectificación del alumno |
 | `17-aprobacion-rectificacion.png` | Aprobación docente |
+| `18-registro-publico-alumno.png` | Registro público de alumno |
+| `19-oferta-academica.png` | Oferta académica con cupos, docentes y horarios |
+| `20-solicitud-matricula-enviada.png` | Solicitud de matrícula enviada |
+| `21-mi-clase-solicitud-pendiente.png` | Solicitud pendiente en Mi Clase |
+| `22-mi-clase-alumno-aprobado.png` | Alumno aprobado en la lista de la clase |
+| `23-docente-editar-nota.png` | Botón Editar con desplazamiento y resaltado del formulario |
 
 ---
 
@@ -297,11 +334,12 @@ Las capturas se encuentran en `evidencias/playwright/`:
 
 | Criterio | Evidencia en el proyecto | Estado |
 | :--- | :--- | :---: |
-| **Base de datos relacional** | 11 tablas InnoDB, claves foráneas, índices, triggers, script y migración idempotente | Cumplido |
-| **API REST y seguridad** | Spring Boot 4, JWT HS256, BCrypt, roles, validación de usuario activo, secretos por entorno | Cumplido |
+| **Base de datos relacional** | 11 tablas InnoDB, claves foráneas, índices, triggers, script y dos migraciones idempotentes | Cumplido |
+| **API REST y seguridad** | Spring Boot 4, JWT HS256, BCrypt, roles, validación de usuario activo, registro público limitado a ALUMNO y secretos por entorno | Cumplido |
 | **SPA Angular** | Angular 22, lazy loading, guards, interceptores, pipes, directivas, rutas parametrizadas y 404 | Cumplido |
-| **Reglas de negocio** | Límite de 3 notas, promedio ponderado, capacidad, 1–5 matrículas, horarios y rectificaciones con historial | Cumplido |
-| **Pruebas y evidencias** | 20 pruebas backend, 36 unitarias frontend, 11 E2E con navegador visible y 17 capturas | Cumplido |
+| **Reglas de negocio** | Límite de 3 notas, promedio ponderado, capacidad, 1–5 matrículas, horarios, rectificaciones y matrícula con aprobación docente | Cumplido |
+| **Visibilidad por rol** | Oferta académica para el alumno y Mi Clase con alumnos y aprobaciones para el docente | Cumplido |
+| **Pruebas y evidencias** | 27 pruebas backend, 48 unitarias frontend, 14 E2E con navegador visible y 23 capturas | Cumplido |
 
 ---
 
@@ -317,6 +355,7 @@ Para una base existente:
 
 ```sql
 SOURCE database/bd_final_upgrade_horarios_solicitudes.sql;
+SOURCE database/bd_final_upgrade_matricula.sql;
 ```
 
 ### 8.2 Backend
@@ -366,18 +405,19 @@ cd frontend; npx playwright test --headed
 
 ## 9. Conclusiones
 
-1. El sistema cubre el flujo académico completo: registro de usuarios, cursos, secciones, matrículas, horarios, notas y solicitudes.
-2. Las reglas críticas se validan en **tres capas**: interfaz, API y base de datos, evitando inconsistencias.
-3. La seguridad se apoya en JWT, BCrypt y revalidación de usuario activo; los secretos no viven en el repositorio.
-4. La experiencia de usuario incorpora motion design, estados de carga, mensajes claros y navegación protegida por rol.
-5. La calidad está respaldada por **20 pruebas de backend, 36 unitarias de frontend y 11 escenarios E2E** ejecutados contra MySQL real con navegador visible.
-6. La ampliación de 9 a 11 tablas es compatible con bases existentes y conserva el historial académico.
+1. El sistema cubre el flujo académico completo: registro de usuarios y de alumnos, cursos, secciones, matrículas, horarios, notas y solicitudes.
+2. El alumno sabe **dónde y cuándo matricularse** gracias a la oferta académica, y el docente **acepta la matrícula y ve su lista de clase** desde Mi Clase.
+3. Las reglas críticas se validan en **tres capas**: interfaz, API y base de datos, evitando inconsistencias.
+4. La seguridad se apoya en JWT, BCrypt y revalidación de usuario activo; el registro público está limitado al rol ALUMNO y los secretos no viven en el repositorio.
+5. La experiencia de usuario incorpora motion design, estados de carga, mensajes claros, navegación protegida por rol y formularios de edición que se desplazan y resaltan.
+6. La calidad está respaldada por **27 pruebas de backend, 48 unitarias de frontend y 14 escenarios E2E** ejecutados contra MySQL real con navegador visible.
+7. La ampliación de 9 a 11 tablas es compatible con bases existentes y conserva el historial académico.
 
 ---
 
 ## Anexo A — Evidencias visuales
 
-Las 17 capturas completas están en `evidencias/playwright/`. Se muestran las más representativas:
+Las 23 capturas completas están en `evidencias/playwright/`. Se muestran las más representativas:
 
 <div class="evidence-grid">
 
@@ -409,6 +449,21 @@ Las 17 capturas completas están en `evidencias/playwright/`. Se muestran las m�
 <figure>
 <img src="evidencias/playwright/17-aprobacion-rectificacion.png" alt="Aprobación de rectificación">
 <figcaption>El DOCENTE aprueba la rectificación solicitada por el ALUMNO.</figcaption>
+</figure>
+
+<figure>
+<img src="evidencias/playwright/19-oferta-academica.png" alt="Oferta académica">
+<figcaption>El ALUMNO conoce secciones, docentes, horarios y cupos antes de solicitar matrícula.</figcaption>
+</figure>
+
+<figure>
+<img src="evidencias/playwright/22-mi-clase-alumno-aprobado.png" alt="Mi Clase con el alumno aprobado">
+<figcaption>El DOCENTE aprueba la solicitud y el alumno aparece en su lista de clase.</figcaption>
+</figure>
+
+<figure>
+<img src="evidencias/playwright/18-registro-publico-alumno.png" alt="Registro público de alumno">
+<figcaption>Registro público de alumnos; docentes y administradores los crea el ADMIN.</figcaption>
 </figure>
 
 </div>

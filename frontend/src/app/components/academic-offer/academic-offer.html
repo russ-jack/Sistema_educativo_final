@@ -1,0 +1,171 @@
+<div class="page-header">
+  <span class="eyebrow">Matrícula</span>
+  <h2>Oferta Académica</h2>
+  <p>Consulta las secciones disponibles, sus cursos, docentes y horarios. Envía tu solicitud y el docente de la sección la revisará.</p>
+</div>
+
+<div *ngIf="feedbackMessage" class="alert-success" role="status" aria-live="polite">{{ feedbackMessage }}</div>
+<div *ngIf="errorMessage" class="alert-error" role="alert">{{ errorMessage }}</div>
+
+<section *ngIf="!loading && oferta" class="card resumen-card" aria-labelledby="resumen-title">
+  <div class="resumen-main">
+    <div>
+      <span class="section-kicker">Tu matrícula</span>
+      <h3 id="resumen-title">{{ matriculasActivasPeriodo }} de {{ limite }} matrículas activas</h3>
+      <p class="resumen-periodo">Periodo {{ periodoSeleccionado || oferta.periodoActual }}</p>
+    </div>
+    <div class="contador" [class.contador-limite]="matriculasActivasPeriodo >= limite">
+      <strong>{{ matriculasActivasPeriodo }}</strong>
+      <span>/ {{ limite }}</span>
+    </div>
+  </div>
+  <div class="progress-track" role="progressbar" [attr.aria-valuenow]="matriculasActivasPeriodo" aria-valuemin="0" [attr.aria-valuemax]="limite">
+    <span [style.width.%]="porcentajeMatriculas"></span>
+  </div>
+  <p class="hint" *ngIf="matriculasActivasPeriodo >= limite">
+    Alcanzaste el límite de matrículas activas del periodo. Para matricularte en otra sección, primero anula una matrícula o espera al siguiente periodo.
+  </p>
+  <p class="hint" *ngIf="matriculasActivasPeriodo === limite - 1">
+    Esta será tu quinta matrícula: el sistema mostrará una advertencia y bloqueará la sexta.
+  </p>
+  <p class="hint" *ngIf="matriculasActivasPeriodo < limite - 1">
+    Puedes matricularte en hasta {{ limite }} secciones por periodo. Cada solicitud pasa por revisión del docente.
+  </p>
+</section>
+
+<section class="card offer-section" aria-labelledby="oferta-title">
+  <div class="section-heading">
+    <div>
+      <span class="section-kicker">Periodo académico</span>
+      <h3 id="oferta-title">Secciones disponibles</h3>
+    </div>
+    <div class="period-chips" *ngIf="periodos.length > 0">
+      <button
+        type="button"
+        *ngFor="let periodo of periodos"
+        class="chip"
+        [class.chip-active]="periodo === periodoSeleccionado"
+        (click)="seleccionarPeriodo(periodo)"
+        [attr.aria-pressed]="periodo === periodoSeleccionado">
+        {{ periodo }}
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="loading-state" role="status" aria-live="polite">Cargando oferta académica...</div>
+  <div *ngIf="!loading && secciones.length === 0" class="empty-state">
+    No hay secciones activas con cursos para este periodo.
+  </div>
+
+  <div class="offer-grid" *ngIf="!loading">
+    <article class="offer-card" *ngFor="let seccion of secciones">
+      <header class="offer-head">
+        <div>
+          <span class="period-tag">{{ seccion.periodoAcademico }}</span>
+          <h4>{{ seccion.nombreSeccion }}</h4>
+        </div>
+        <span class="badge" [ngClass]="seccion.yaMatriculado ? 'badge-activo' : (seccion.solicitudPendiente ? 'badge-pendiente' : 'badge-neutral')">
+          {{ seccion.yaMatriculado ? 'Matriculado' : (seccion.solicitudPendiente ? 'Solicitud pendiente' : 'Disponible') }}
+        </span>
+      </header>
+
+      <div class="capacity">
+        <div class="capacity-label">
+          <span>{{ seccion.matriculados }} / {{ seccion.capacidadMaxima }} matriculados</span>
+          <strong>{{ seccion.cuposDisponibles }} cupos</strong>
+        </div>
+        <div class="capacity-track">
+          <span [style.width.%]="capacidadPorcentaje(seccion)"></span>
+        </div>
+      </div>
+
+      <ul class="course-list">
+        <li *ngFor="let curso of seccion.cursos">
+          <div class="course-title">{{ curso.nombre }}</div>
+          <div class="course-meta">
+            <span class="teacher">{{ docentesLabel(curso) }}</span>
+            <span class="schedule-chip" *ngFor="let horario of curso.horarios">{{ horarioLabel(horario) }}</span>
+          </div>
+        </li>
+      </ul>
+
+      <footer class="offer-footer">
+        <button
+          type="button"
+          class="btn btn-primary"
+          *ngIf="!seccion.yaMatriculado && !seccion.solicitudPendiente"
+          [disabled]="!puedeSolicitar(seccion)"
+          (click)="abrirSolicitud(seccion)">
+          {{ puedeSolicitar(seccion) ? 'Solicitar matrícula' : motivoNoDisponible(seccion) }}
+        </button>
+        <span *ngIf="seccion.yaMatriculado" class="state-note success">Ya formas parte de esta sección.</span>
+        <span *ngIf="seccion.solicitudPendiente" class="state-note pending">El docente revisará tu solicitud.</span>
+      </footer>
+    </article>
+  </div>
+</section>
+
+<section class="card review-panel" *ngIf="seleccion as seccion" aria-labelledby="solicitud-title">
+  <div class="section-heading">
+    <div>
+      <span class="section-kicker">Nueva solicitud</span>
+      <h3 id="solicitud-title">Matricularte en {{ seccion.nombreSeccion }}</h3>
+    </div>
+    <span class="badge badge-pendiente">Revisión docente</span>
+  </div>
+  <p class="section-description">
+    Sección {{ seccion.nombreSeccion }} · {{ seccion.periodoAcademico }}.
+    El docente de la sección recibirá tu solicitud y podrá aprobarla o rechazarla.
+  </p>
+  <form [formGroup]="motivoForm" (ngSubmit)="confirmarSolicitud()">
+    <div class="form-group">
+      <label for="offer-reason">Motivo de la solicitud</label>
+      <textarea id="offer-reason" formControlName="motivo" rows="3" maxlength="1000" required [disabled]="submitting"></textarea>
+      <small class="form-help">Puedes explicar por qué deseas matricularte en esta sección.</small>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="motivoForm.invalid || submitting">
+        {{ submitting ? 'Enviando...' : 'Confirmar solicitud' }}
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="cerrarSolicitud()" [disabled]="submitting">Cancelar</button>
+    </div>
+  </form>
+</section>
+
+<section class="card requests-card" *ngIf="solicitudesMatricula.length > 0" aria-labelledby="mis-solicitudes-title">
+  <div class="section-heading">
+    <div>
+      <span class="section-kicker">Seguimiento</span>
+      <h3 id="mis-solicitudes-title">Mis solicitudes de matrícula</h3>
+    </div>
+  </div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Sección</th>
+          <th>Periodo</th>
+          <th>Estado</th>
+          <th>Motivo</th>
+          <th>Enviada</th>
+          <th>Revisión</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let solicitud of solicitudesMatricula">
+          <td><strong>{{ solicitud.seccion?.nombreSeccion || 'Sección no disponible' }}</strong></td>
+          <td>{{ solicitud.seccion?.periodoAcademico || '—' }}</td>
+          <td>
+            <span class="badge" [ngClass]="estadoBadgeClass(solicitud.estado)">{{ estadoLabel(solicitud.estado) }}</span>
+          </td>
+          <td>
+            <span class="reason-text">{{ solicitud.motivo }}</span>
+            <small *ngIf="solicitud.comentarioRevision" class="review-comment">Revisión: {{ solicitud.comentarioRevision }}</small>
+          </td>
+          <td>{{ solicitud.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ solicitud.fechaRevision ? (solicitud.fechaRevision | date:'dd/MM/yyyy HH:mm') : 'Pendiente' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

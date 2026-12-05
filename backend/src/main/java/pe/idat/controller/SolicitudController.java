@@ -25,6 +25,8 @@ public class SolicitudController {
     private final HorarioCursoRepository horarioRepository;
     private final AsignacionCursoRepository asignacionRepository;
     private final NotaCursoRepository notaRepository;
+    private final AlumnoRepository alumnoRepository;
+    private final SeccionRepository seccionRepository;
     private final AcademicSecurityService securityService;
     private final HorarioValidationService validationService;
 
@@ -35,6 +37,8 @@ public class SolicitudController {
                                HorarioCursoRepository horarioRepository,
                                AsignacionCursoRepository asignacionRepository,
                                NotaCursoRepository notaRepository,
+                               AlumnoRepository alumnoRepository,
+                               SeccionRepository seccionRepository,
                                AcademicSecurityService securityService,
                                HorarioValidationService validationService) {
         this.solicitudRepository = solicitudRepository;
@@ -44,6 +48,8 @@ public class SolicitudController {
         this.horarioRepository = horarioRepository;
         this.asignacionRepository = asignacionRepository;
         this.notaRepository = notaRepository;
+        this.alumnoRepository = alumnoRepository;
+        this.seccionRepository = seccionRepository;
         this.securityService = securityService;
         this.validationService = validationService;
     }
@@ -55,7 +61,8 @@ public class SolicitudController {
             Integer idUsuario = securityService.currentUsuario(authentication).map(Usuario::getIdUsuario).orElse(-1);
             return solicitudRepository.findAll().stream()
                     .filter(solicitud -> solicitud.getSolicitante().getIdUsuario().equals(idUsuario)
-                            || canReviewRectification(authentication, solicitud))
+                            || canReviewRectification(authentication, solicitud)
+                            || canReviewMatricula(authentication, solicitud))
                     .toList();
         }
         if (securityService.isAlumno(authentication)) {
@@ -80,6 +87,7 @@ public class SolicitudController {
         ResponseEntity<?> error = switch (tipo) {
             case "CAMBIO_HORARIO" -> configureScheduleRequest(solicitud, body, authentication);
             case "RECTIFICACION_CURSO" -> configureRectification(solicitud, body, authentication);
+            case "MATRICULA" -> configureMatricula(solicitud, body, authentication);
             default -> badRequest("Tipo de solicitud inválido.");
         };
         if (error != null) return error;
@@ -101,6 +109,10 @@ public class SolicitudController {
         if (!decision.equals("APROBADA") && !decision.equals("RECHAZADA")) {
             return badRequest("La decisión debe ser APROBADA o RECHAZADA.");
         }
+        String comentarioRevision = optionalText(body, "comentarioRevision");
+        if (comentarioRevision.isBlank()) {
+            return badRequest("Escribe un comentario para completar la revisión.");
+        }
 
         if ("CAMBIO_HORARIO".equals(solicitud.getTipo())) {
             if (!securityService.isAdmin(authentication)) {
@@ -112,12 +124,20 @@ public class SolicitudController {
                 return forbidden("No tienes asignado un curso de la sección original.");
             }
             if (decision.equals("APROBADA")) applyRectification(solicitud);
+        } else if ("MATRICULA".equals(solicitud.getTipo())) {
+            if (!canReviewMatricula(authentication, solicitud)) {
+                return forbidden("Solo el docente de la sección o un administrador puede revisar esta matrícula.");
+            }
+            if (decision.equals("APROBADA")) {
+                ResponseEntity<?> error = applyMatricula(solicitud);
+                if (error != null) return error;
+            }
         } else {
             return badRequest("Tipo de solicitud inválido.");
         }
 
         solicitud.setEstado(decision);
-        solicitud.setComentarioRevision(optionalText(body, "comentarioRevision"));
+        solicitud.setComentarioRevision(comentarioRevision);
         solicitud.setRevisor(revisor);
         solicitud.setFechaRevision(LocalDateTime.now());
         return ResponseEntity.ok(solicitudRepository.save(solicitud));
@@ -159,9 +179,49 @@ public class SolicitudController {
         return null;
     }
 
+    private ResponseEntity<?> configureMatricula(Solicitud solicitud,
+                                                 Map<String, Object> body,
+                                                 Authentication authentication) {
+        if (!securityService.isAlumno(authentication)) {
+            return forbidden("Solo un alumno puede solicitar matrícula.");
+        }
+        Alumno alumno = securityService.currentAlumno(authentication).orElse(null);
+        if (alumno == null) return badRequest("No se encontró tu perfil de alumno.");
+
+        Integer idSeccion = requiredInteger(body, "idSeccion");
+        Seccion seccion = seccionRepository.findById(idSeccion).orElse(null);
+        if (seccion == null) return ResponseEntity.notFound().build();
+        if (!Boolean.TRUE.equals(seccion.getEstado())) {
+            return badRequest("La sección está inactiva.");
+        }
+        if (matriculaRepository.existsByAlumnoIdAlumnoAndSeccionIdSeccion(
+                alumno.getIdAlumno(), idSeccion)) {
+            return badRequest("Ya estás matriculado en esta sección.");
+        }
+        if (solicitudRepository.existsBySolicitanteIdUsuarioAndSeccionIdSeccionAndTipoAndEstado(
+                solicitud.getSolicitante().getIdUsuario(), idSeccion, "MATRICULA", "PENDIENTE")) {
+            return badRequest("Ya tienes una solicitud de matrícula pendiente para esta sección.");
+        }
+
+        String periodo = seccion.getPeriodoAcademico();
+        long activas = matriculaRepository.countByAlumnoIdAlumnoAndSeccionPeriodoAcademicoAndEstado(
+                alumno.getIdAlumno(), periodo, true);
+        if (activas >= 5) {
+            return badRequest("Límite alcanzado: máximo 5 matrículas activas para el periodo " + periodo + ".");
+        }
+        long matriculados = matriculaRepository.countBySeccionIdSeccionAndEstado(idSeccion, true);
+        if (matriculados >= seccion.getCapacidadMaxima()) {
+            return badRequest("La sección alcanzó su capacidad máxima.");
+        }
+        validationService.validateMatricula(alumno, seccion, null);
+
+        solicitud.setSeccion(seccion);
+        return null;
+    }
+
     private ResponseEntity<?> configureRectification(Solicitud solicitud,
-                                                      Map<String, Object> body,
-                                                      Authentication authentication) {
+                                                     Map<String, Object> body,
+                                                     Authentication authentication) {
         if (!securityService.isAlumno(authentication)) {
             return forbidden("Solo un alumno puede solicitar una rectificación de curso.");
         }
@@ -213,6 +273,47 @@ public class SolicitudController {
         matriculaRepository.save(matricula);
     }
 
+    private ResponseEntity<?> applyMatricula(Solicitud solicitud) {
+        if (solicitud.getSeccion() == null) {
+            return badRequest("La solicitud no tiene una sección asociada.");
+        }
+        Alumno alumno = alumnoRepository.findByUsuarioIdUsuario(
+                solicitud.getSolicitante().getIdUsuario()).orElse(null);
+        if (alumno == null) return badRequest("El solicitante no tiene perfil de alumno.");
+
+        Seccion seccion = seccionRepository.findByIdWithLock(
+                solicitud.getSeccion().getIdSeccion()).orElse(null);
+        alumno = alumnoRepository.findByIdWithLock(alumno.getIdAlumno()).orElse(null);
+        if (seccion == null || alumno == null) return ResponseEntity.notFound().build();
+
+        if (!Boolean.TRUE.equals(seccion.getEstado())) {
+            return badRequest("La sección está inactiva.");
+        }
+        if (matriculaRepository.existsByAlumnoIdAlumnoAndSeccionIdSeccion(
+                alumno.getIdAlumno(), seccion.getIdSeccion())) {
+            return badRequest("El alumno ya está matriculado en esta sección.");
+        }
+        String periodo = seccion.getPeriodoAcademico();
+        long activas = matriculaRepository.countByAlumnoIdAlumnoAndSeccionPeriodoAcademicoAndEstado(
+                alumno.getIdAlumno(), periodo, true);
+        if (activas >= 5) {
+            return badRequest("Límite alcanzado: máximo 5 matrículas activas para el periodo " + periodo + ".");
+        }
+        long matriculados = matriculaRepository.countBySeccionIdSeccionAndEstado(
+                seccion.getIdSeccion(), true);
+        if (matriculados >= seccion.getCapacidadMaxima()) {
+            return badRequest("La sección alcanzó su capacidad máxima.");
+        }
+        validationService.validateMatricula(alumno, seccion, null);
+
+        Matricula matricula = new Matricula();
+        matricula.setAlumno(alumno);
+        matricula.setSeccion(seccion);
+        matricula.setFechaMatricula(java.time.LocalDate.now());
+        matriculaRepository.save(matricula);
+        return null;
+    }
+
     private ResponseEntity<?> validateRectification(Matricula matricula, Curso destino) {
         if (!Boolean.TRUE.equals(destino.getEstado())) return badRequest("El curso destino está inactivo.");
         Seccion origen = matricula.getSeccion();
@@ -250,6 +351,21 @@ public class SolicitudController {
         return securityService.currentDocente(authentication)
                 .map(docente -> cursoRepository.findBySeccionIdSeccion(
                         solicitud.getMatricula().getSeccion().getIdSeccion()).stream()
+                        .anyMatch(curso -> asignacionRepository
+                                .existsByDocenteIdDocenteAndCursoIdCursoAndEstado(
+                                        docente.getIdDocente(), curso.getIdCurso(), true)))
+                .orElse(false);
+    }
+
+    private boolean canReviewMatricula(Authentication authentication, Solicitud solicitud) {
+        if (securityService.isAdmin(authentication)) return true;
+        if (!securityService.isDocente(authentication)
+                || !"MATRICULA".equals(solicitud.getTipo())
+                || solicitud.getSeccion() == null) return false;
+
+        return securityService.currentDocente(authentication)
+                .map(docente -> cursoRepository.findBySeccionIdSeccion(
+                        solicitud.getSeccion().getIdSeccion()).stream()
                         .anyMatch(curso -> asignacionRepository
                                 .existsByDocenteIdDocenteAndCursoIdCursoAndEstado(
                                         docente.getIdDocente(), curso.getIdCurso(), true)))

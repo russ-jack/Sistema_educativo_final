@@ -36,6 +36,10 @@ public class Solicitud {
     private Matricula matricula;
 
     @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "id_seccion")
+    private Seccion seccion;
+
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "id_horario")
     private HorarioCurso horario;
 
@@ -90,6 +94,8 @@ public class Solicitud {
     public void setCursoDestino(Curso cursoDestino) { this.cursoDestino = cursoDestino; }
     public Matricula getMatricula() { return matricula; }
     public void setMatricula(Matricula matricula) { this.matricula = matricula; }
+    public Seccion getSeccion() { return seccion; }
+    public void setSeccion(Seccion seccion) { this.seccion = seccion; }
     public HorarioCurso getHorario() { return horario; }
     public void setHorario(HorarioCurso horario) { this.horario = horario; }
     public String getDiaSemana() { return diaSemana; }

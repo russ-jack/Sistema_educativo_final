@@ -35,8 +35,14 @@
       </button>
     </form>
 
+    <div class="register-box">
+      <span>¿Eres estudiante y todavía no tienes cuenta?</span>
+      <a routerLink="/registro" class="register-link">Crear cuenta de alumno</a>
+      <small>Las cuentas de docente y administrador las registra el administrador del sistema.</small>
+    </div>
+
     <div class="demo-box">
-      <small>Accesos rápidos de prueba por rol:</small>
+      <small>Cuentas de demostración (solo para pruebas):</small>
       <div class="demo-buttons">
         <button type="button" class="btn btn-secondary btn-sm" (click)="fillDemo('00000000', 'admin123')">Admin</button>
         <button type="button" class="btn btn-secondary btn-sm" (click)="fillDemo('11111111', 'profe123')">Profesor</button>

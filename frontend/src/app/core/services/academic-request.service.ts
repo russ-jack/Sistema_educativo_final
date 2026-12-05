@@ -4,6 +4,8 @@ import { Observable } from 'rxjs';
 import {
   HorarioCurso,
   HorarioPayload,
+  MiClaseResponse,
+  OfertaAcademica,
   RevisionSolicitudPayload,
   Solicitud,
   SolicitudPayload
@@ -39,6 +41,14 @@ export class AcademicRequestService {
 
   getSolicitudes(): Observable<Solicitud[]> {
     return this.http.get<Solicitud[]>(`${this.baseUrl}/solicitudes`);
+  }
+
+  getOfertaAcademica(): Observable<OfertaAcademica> {
+    return this.http.get<OfertaAcademica>(`${this.baseUrl}/oferta-academica`);
+  }
+
+  getMiClase(): Observable<MiClaseResponse> {
+    return this.http.get<MiClaseResponse>(`${this.baseUrl}/mi-clase`);
   }
 
   createSolicitud(payload: SolicitudPayload): Observable<Solicitud> {

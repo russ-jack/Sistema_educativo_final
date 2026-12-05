@@ -8,6 +8,11 @@ export const routes: Routes = [
     loadComponent: () => import('./components/login/login').then(m => m.Login)
   },
   {
+    path: 'registro',
+    canActivate: [loginGuard],
+    loadComponent: () => import('./components/register/register').then(m => m.Register)
+  },
+  {
     path: 'dashboard',
     loadChildren: () => import('./dashboard.routes').then(m => m.dashboardRoutes)
   },

@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -19,6 +19,8 @@ import { HasRoleDirective } from '../../shared/directives/has-role.directive';
   styleUrls: ['./course-management.css']
 })
 export class CourseManagement implements OnInit {
+  @ViewChild('formCard') formCard?: ElementRef<HTMLElement>;
+
   courseForm!: FormGroup;
   courses: Course[] = [];
   secciones: Seccion[] = [];
@@ -170,6 +172,19 @@ export class CourseManagement implements OnInit {
       nombre: course.nombre,
       descripcion: course.descripcion,
       estado: course.estado
+    });
+    this.focusForm();
+  }
+
+  private focusForm(): void {
+    setTimeout(() => {
+      const element = this.formCard?.nativeElement;
+      if (!element) return;
+      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      element.classList.remove('editing-highlight');
+      void element.offsetWidth;
+      element.classList.add('editing-highlight');
+      setTimeout(() => element.classList.remove('editing-highlight'), 1800);
     });
   }
 

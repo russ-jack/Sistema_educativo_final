@@ -46,7 +46,7 @@
 </section>
 
 <!-- Registro de Notas (DOCENTE y ADMIN) -->
-<div *appHasRole="['ADMIN', 'DOCENTE']" class="card" style="margin-bottom: 22px;">
+<div #formCard *appHasRole="['ADMIN', 'DOCENTE']" class="card edit-anchor" style="margin-bottom: 22px;">
   <h3>{{ editingNotaId ? 'Editar Evaluación' : 'Registrar Nota de Curso (Máx. 3 por alumno)' }}</h3>
   <form [formGroup]="notaForm" (ngSubmit)="onSubmitNota()">
     <div class="form-grid">

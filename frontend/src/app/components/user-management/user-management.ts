@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { UserService } from '../../core/services/user.service';
@@ -14,6 +14,8 @@ import { RoleLabelPipe } from '../../shared/pipes/role-label.pipe';
   styleUrls: ['./user-management.css']
 })
 export class UserManagement implements OnInit {
+  @ViewChild('formCard') formCard?: ElementRef<HTMLElement>;
+
   userForm!: FormGroup;
   users: User[] = [];
   roles: RolEntity[] = [];
@@ -145,6 +147,19 @@ export class UserManagement implements OnInit {
       idRol: user.rol?.idRol ?? null,
       estado: user.estado ?? true,
       password: 'DEFAULT_PASSWORD'
+    });
+    this.focusForm();
+  }
+
+  private focusForm(): void {
+    setTimeout(() => {
+      const element = this.formCard?.nativeElement;
+      if (!element) return;
+      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      element.classList.remove('editing-highlight');
+      void element.offsetWidth;
+      element.classList.add('editing-highlight');
+      setTimeout(() => element.classList.remove('editing-highlight'), 1800);
     });
   }
 

@@ -58,14 +58,14 @@ class DataInitializerIntegrationTests {
         dataInitializer.run();
 
         assertEquals(3, cursoRepository.count());
-        assertEquals(2, asignacionRepository.count());
+        assertEquals(3, asignacionRepository.count());
         assertEquals(2, matriculaRepository.count());
         assertEquals(2, notaCursoRepository.count());
 
         dataInitializer.run();
 
         assertEquals(3, cursoRepository.count());
-        assertEquals(2, asignacionRepository.count());
+        assertEquals(3, asignacionRepository.count());
         assertEquals(2, matriculaRepository.count());
         assertEquals(2, notaCursoRepository.count());
     }

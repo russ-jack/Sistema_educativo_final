@@ -34,6 +34,7 @@ class SolicitudesIntegrationTests {
     @Autowired private SolicitudRepository solicitudRepository;
     @Autowired private AsignacionCursoRepository asignacionRepository;
     @Autowired private DocenteRepository docenteRepository;
+    @Autowired private NotaCursoRepository notaRepository;
 
     @Test
     void quintaMatriculaAdvierteYSextaSeRechaza() throws Exception {
@@ -71,10 +72,13 @@ class SolicitudesIntegrationTests {
                 .andExpect(jsonPath("$.message").value("El horario se cruza con otro curso de la misma sección."));
 
         Docente docente = docenteRepository.findAll().get(0);
-        AsignacionCurso asignacion = new AsignacionCurso();
-        asignacion.setDocente(docente);
-        asignacion.setCurso(curso3);
-        asignacionRepository.save(asignacion);
+        if (!asignacionRepository.existsByDocenteIdDocenteAndCursoIdCurso(
+                docente.getIdDocente(), curso3.getIdCurso())) {
+            AsignacionCurso asignacion = new AsignacionCurso();
+            asignacion.setDocente(docente);
+            asignacion.setCurso(curso3);
+            asignacionRepository.save(asignacion);
+        }
         postHorario(admin, curso3, "LUNES", "18:30", "19:30", "A999")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("El docente ya tiene un curso asignado en ese horario."));
@@ -149,6 +153,110 @@ class SolicitudesIntegrationTests {
                 .andExpect(jsonPath("$.estado").value("APROBADA"));
         Matricula actualizada = matriculaRepository.findById(matricula.getIdMatricula()).orElseThrow();
         assertEquals(destino.getSeccion().getIdSeccion(), actualizada.getSeccion().getIdSeccion());
+    }
+
+    @Test
+    void alumnoSolicitaMatriculaYElDocenteDeLaSeccionLaAprueba() throws Exception {
+        String alumnoToken = login("22222222", "est123");
+        Alumno alumno = alumno("rtapia@idat.edu.pe");
+        Seccion seccion = seccionRepository.findAll().stream()
+                .filter(s -> s.getNombreSeccion().startsWith("4to Ciclo"))
+                .findFirst().orElseThrow();
+
+        MvcResult creada = mockMvc.perform(post("/api/solicitudes")
+                        .header("Authorization", bearer(alumnoToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"tipo":"MATRICULA","idSeccion":%d,
+                                "motivo":"Deseo matricularme en la sección de cuarto ciclo"}
+                                """.formatted(seccion.getIdSeccion())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tipo").value("MATRICULA"))
+                .andExpect(jsonPath("$.estado").value("PENDIENTE"))
+                .andReturn();
+        Integer idSolicitud = integerField(creada, "idSolicitud");
+        assertFalse(matriculaRepository.existsByAlumnoIdAlumnoAndSeccionIdSeccion(
+                alumno.getIdAlumno(), seccion.getIdSeccion()));
+
+        mockMvc.perform(post("/api/solicitudes")
+                        .header("Authorization", bearer(alumnoToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"tipo":"MATRICULA","idSeccion":%d,"motivo":"Solicitud duplicada"}
+                                """.formatted(seccion.getIdSeccion())))
+                .andExpect(status().isBadRequest());
+
+        revisar(alumnoToken, idSolicitud, "APROBADA").andExpect(status().isForbidden());
+
+        String docenteToken = login("11111111", "profe123");
+        mockMvc.perform(get("/api/mi-clase").header("Authorization", bearer(docenteToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalPendientes").value(1));
+
+        revisar(docenteToken, idSolicitud, "APROBADA")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("APROBADA"));
+        assertTrue(matriculaRepository.existsByAlumnoIdAlumnoAndSeccionIdSeccion(
+                alumno.getIdAlumno(), seccion.getIdSeccion()));
+
+        mockMvc.perform(get("/api/mi-clase").header("Authorization", bearer(docenteToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalPendientes").value(0))
+                .andExpect(jsonPath("$.totalAlumnos").value(3));
+    }
+
+    @Test
+    void sextaMatriculaPorSolicitudSeBloqueaConMensajeClaro() throws Exception {
+        String alumnoToken = login("22222222", "est123");
+        Alumno alumno = alumno("rtapia@idat.edu.pe");
+        String admin = login("00000000", "admin123");
+        for (int numero = 1; numero <= 4; numero++) {
+            postMatricula(admin, alumno, nuevaSeccion(300 + numero)).andExpect(status().isOk());
+        }
+
+        Seccion sexta = nuevaSeccion(399);
+        mockMvc.perform(post("/api/solicitudes")
+                        .header("Authorization", bearer(alumnoToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"tipo":"MATRICULA","idSeccion":%d,"motivo":"Quiero una sexta matrícula"}
+                                """.formatted(sexta.getIdSeccion())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "Límite alcanzado: máximo 5 matrículas activas para el periodo 2026-II."));
+    }
+
+    @Test
+    void docenteSoloListaNotasDeSusCursosAsignados() throws Exception {
+        Alumno alumno = alumno("rtapia@idat.edu.pe");
+        Seccion seccion = nuevaSeccion(400);
+        Curso curso = new Curso();
+        curso.setSeccion(seccion);
+        curso.setNombre("Curso sin docente asignado");
+        curso.setDescripcion("Curso de prueba para validar el alcance de las notas.");
+        curso.setEstado(true);
+        curso = cursoRepository.save(curso);
+
+        NotaCurso nota = new NotaCurso();
+        nota.setCurso(curso);
+        nota.setAlumno(alumno);
+        nota.setNombreEvaluacion("Evaluación de prueba");
+        nota.setCalificacion(new java.math.BigDecimal("15.00"));
+        nota.setPonderacion(new java.math.BigDecimal("20.00"));
+        notaRepository.save(nota);
+
+        String docente = login("11111111", "profe123");
+        MvcResult resultado = mockMvc.perform(get("/api/notas").header("Authorization", bearer(docente)))
+                .andExpect(status().isOk())
+                .andReturn();
+        String body = resultado.getResponse().getContentAsString();
+        assertFalse(body.contains("Curso sin docente asignado"));
+        assertTrue(body.contains("Desarrollo de Interfaces 3"));
+
+        String admin = login("00000000", "admin123");
+        mockMvc.perform(get("/api/notas").header("Authorization", bearer(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3));
     }
 
     private org.springframework.test.web.servlet.ResultActions postMatricula(
