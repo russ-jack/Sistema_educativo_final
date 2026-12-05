@@ -177,7 +177,7 @@ export async function capture(page: Page, testInfo: TestInfo, fileName: string):
   // Espera a que terminen las transiciones de ruta para que la evidencia no
   // muestre la vista anterior superpuesta, y congela las animaciones CSS.
   await page.waitForTimeout(800);
-  const path = `../evidencias/playwright/${fileName}.png`;
+  const path = `test-results/capturas/${fileName}.png`;
   await page.screenshot({ path, fullPage: true, animations: 'disabled' });
   await testInfo.attach(fileName, { path, contentType: 'image/png' });
 }

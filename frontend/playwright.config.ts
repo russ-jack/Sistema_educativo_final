@@ -7,11 +7,11 @@ export default defineConfig({
   retries: 0,
   timeout: 45_000,
   expect: { timeout: 10_000 },
-  outputDir: '../evidencias/playwright/test-results',
+  outputDir: 'test-results',
   reporter: [
     ['list'],
-    ['html', { outputFolder: '../evidencias/playwright/reporte-html', open: 'never' }],
-    ['json', { outputFile: '../evidencias/playwright/resultados.json' }]
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
+    ['json', { outputFile: 'test-results/resultados.json' }]
   ],
   use: {
     baseURL: 'http://localhost:4200',

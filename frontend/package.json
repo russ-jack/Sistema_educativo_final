@@ -9,7 +9,7 @@
     "test": "ng test",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
-    "test:e2e:report": "playwright show-report ../evidencias/playwright/reporte-html",
+    "test:e2e:report": "playwright show-report playwright-report",
     "serve:ssr:S06_Angular": "node dist/S06_Angular/server/server.mjs"
   },
   "private": true,

@@ -43,7 +43,7 @@ El diagrama ER está en [`database/diagrama_er_bd_final.png`](database/diagrama_
 - **Horarios:** el ADMIN los administra; el DOCENTE solicita cambios y el ADMIN los aprueba. Se validan choques por sección, docente, aula y alumno.
 - **Rectificaciones:** el ALUMNO las solicita, el DOCENTE asignado las revisa y el ADMIN las supervisa. Se conserva el historial completo.
 
-Detalle ampliado en [`MODULO_ACADEMICO.md`](MODULO_ACADEMICO.md).
+Los endpoints y reglas detalladas de este módulo están documentados en la sección **API REST** de este README.
 
 ---
 
@@ -100,11 +100,11 @@ cd backend; .\mvnw.cmd test
 # Frontend unitarias (48 pruebas)
 cd frontend; npm test -- --watch=false
 
-# E2E con navegador visible (14 escenarios, 23 capturas)
+# E2E con navegador visible (14 escenarios)
 cd frontend; npx playwright test --headed
 ```
 
-Las evidencias se guardan en [`evidencias/playwright/`](evidencias/playwright/).
+Las pruebas E2E generan sus capturas en la carpeta temporal de Playwright (`test-results/`), que no se versiona.
 
 ---
 
@@ -123,8 +123,4 @@ También puedes crear tu propia cuenta de alumno desde **"Crear cuenta de alumno
 
 ## Documentación
 
-- [`INFORME_FINAL.md`](INFORME_FINAL.md) — informe técnico completo.
-- [`INFORME_FINAL.pdf`](INFORME_FINAL.pdf) — versión PDF para entrega.
-- [`PASO_A_PASO_MYSQL.md`](PASO_A_PASO_MYSQL.md) — configuración de MySQL Workbench.
-- [`database/CONFIGURAR_WORKBENCH.md`](database/CONFIGURAR_WORKBENCH.md) — conexión y verificación.
 - [`database/consultas_verificacion.sql`](database/consultas_verificacion.sql) — consultas de comprobación.
